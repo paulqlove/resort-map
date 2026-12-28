@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resort map: Lifestyle Holidays, Cofresi</title>
+<meta name="claude:search" content="An interactive vector map of a beach resort with a searchable directory of restaurants, bars, beaches, pools, lobbies and shuttle stops with opening hours. Pan and zoom the map, tap a place for details, mark where you are and draw a red walking route along the resort paths to any destination. A resort wayfinding map and guest directory.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ee;--panel:#fffefc;--panel2:#f8f5f0;--ink:#1b1a18;--muted:#66615a;--line:#e4dfd6;--line2:#a39c90;--accent:#c9490b;--accent-soft:#fde6d8;--info-soft:#ece8e1;--ok:#1f7a4d;--ok-soft:#dcf1e5;--warn:#8a5410;--warn-soft:#f6e8c8;--bad:#b3261e;--bad-soft:#fadcd8;--shadow:0 10px 28px -22px rgba(27,26,24,.4);--pop:0 16px 40px -16px rgba(27,26,24,.45);
+--sea:#bcd9e6;--sea2:#a7cbdc;--land:#dde4cc;--sand:#f1e1b8;--road:#fffefc;--roadc:#b9b3a4;--roof:#dba385;--water:#9fcbe0;--hwy:#efe9dc;--route:#d92d20;--lbl:#1b1a18;--halo:#fffefc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14120f;--panel:#1d1a17;--panel2:#26221e;--ink:#f3efe8;--muted:#b2aa9e;--line:#3a352f;--line2:#6e675d;--accent:#ff8240;--accent-soft:#3d2112;--info-soft:#2d2924;--ok:#6fd3a0;--ok-soft:#173a2a;--warn:#f0bd6a;--warn-soft:#3a2d12;--bad:#ff9a90;--bad-soft:#40201c;--shadow:0 10px 28px -22px rgba(0,0,0,.7);--pop:0 16px 40px -16px rgba(0,0,0,.8);
+--sea:#15303d;--sea2:#1b3b4a;--land:#262d22;--sand:#5b5137;--road:#4a453d;--roadc:#15130f;--roof:#8c5c44;--water:#24566b;--hwy:#39352e;--route:#ff5a4d;--lbl:#f3efe8;--halo:#14120f}}
+:root[data-theme="dark"]{--bg:#14120f;--panel:#1d1a17;--panel2:#26221e;--ink:#f3efe8;--muted:#b2aa9e;--line:#3a352f;--line2:#6e675d;--accent:#ff8240;--accent-soft:#3d2112;--info-soft:#2d2924;--ok:#6fd3a0;--ok-soft:#173a2a;--warn:#f0bd6a;--warn-soft:#3a2d12;--bad:#ff9a90;--bad-soft:#40201c;--shadow:0 10px 28px -22px rgba(0,0,0,.7);--pop:0 16px 40px -16px rgba(0,0,0,.8);
+--sea:#15303d;--sea2:#1b3b4a;--land:#262d22;--sand:#5b5137;--road:#4a453d;--roadc:#15130f;--roof:#8c5c44;--water:#24566b;--hwy:#39352e;--route:#ff5a4d;--lbl:#f3efe8;--halo:#14120f}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
+.mono{font:500 11.5px/1.2 "JetBrains Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:grid;grid-template-columns:380px 1fr}
+#mapwrap{position:relative;overflow:hidden;background:var(--sea);touch-action:none;grid-column:2;grid-row:1}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.pick{cursor:crosshair}
+.ctrl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.ctrl button,.btn{background:var(--panel);border:1px solid var(--line2);border-radius:6px;min-width:44px;min-height:44px;display:grid;place-items:center;box-shadow:var(--shadow)}
+.ctrl button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#north{position:absolute;left:12px;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:999px;width:44px;height:44px;display:grid;place-items:center;box-shadow:var(--shadow)}
+#banner{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 12px 10px 14px;display:flex;gap:12px;align-items:center;box-shadow:var(--pop);max-width:calc(100% - 130px);font-weight:500}
+#banner button{background:none;border:1px solid currentColor;border-radius:6px;padding:6px 8px;color:inherit}
+#toast{position:absolute;left:12px;right:12px;top:66px;margin:0 auto;max-width:440px;background:var(--ink);color:var(--bg);border-radius:8px;padding:10px 14px;box-shadow:var(--pop);font-size:14px;line-height:1.4}
+#credit{position:absolute;left:12px;bottom:10px;color:var(--lbl);opacity:.75;font-size:10px;pointer-events:none}
+/* panel */
+#panel{grid-column:1;grid-row:1;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:2}
+#grab{display:none}
+#scroll{display:contents}
+.head{padding:16px 18px 10px;display:flex;align-items:flex-start;gap:10px}
+.head h1{margin:0;font-size:24px;line-height:1.05;letter-spacing:-.03em;font-weight:600;flex:1}
+.head h1 em{font-style:normal;color:var(--accent)}
+.head .sub{color:var(--muted);margin-top:6px}
+#theme{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:0 10px;min-height:36px}
+/* route box */
+.dot{width:12px;height:12px;border-radius:999px;flex:none;border:2px solid var(--panel)}
+.dot.me{background:#2563eb;box-shadow:0 0 0 2px #2563eb}.dot.to{background:var(--route);box-shadow:0 0 0 2px var(--route)}
+#bar{padding:0 18px 10px}
+#bar .search{margin:0 0 8px}
+#trip{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:2px 2px 2px 4px;margin-bottom:8px}
+.tend{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;min-height:44px;padding:0 6px;text-align:left}
+.tend b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tend b.ph{color:var(--muted);font-weight:400}
+.arr{flex:none;color:var(--muted);display:grid}
+.ib{flex:none;width:40px;height:40px;background:none;border:0;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.ib:hover{background:var(--info-soft);color:var(--ink)}
+#bar svg,#drop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.quick{display:flex;gap:6px}
+.qb{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;min-height:40px;padding:0 6px;white-space:nowrap;letter-spacing:.06em}
+.qb.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sbtn{background:var(--panel);border:1px solid var(--line2);border-radius:6px;min-height:40px;padding:0 12px;flex:none;color:var(--ink)}
+.sbtn.pri{background:var(--route);color:#fff;border-color:var(--route)}
+#rinfo{padding:0 4px 8px;color:var(--muted);font-size:13px;line-height:1.4}
+#rinfo b{color:var(--ink);font-weight:500}
+#drop{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 6px 6px 14px;box-shadow:var(--pop);white-space:nowrap;color:var(--muted)}
+/* search + chips */
+.search{position:relative}
+.search input{width:100%;font:16px "Space Grotesk",system-ui,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:10px 12px;min-height:44px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 18px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:0 10px;min-height:36px;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#body{flex:1;overflow-y:auto;min-height:0;border-top:1px solid var(--line);-webkit-overflow-scrolling:touch}
+.grp{padding:14px 18px 6px;color:var(--muted);display:flex;align-items:center;gap:8px;position:sticky;top:0;background:var(--panel);z-index:1}
+.grp::before{content:"";width:3px;height:12px;background:var(--accent)}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 18px;min-height:52px}
+.item:hover{background:var(--panel2)}
+.pin{flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;color:#fff;font:500 11px "JetBrains Mono",monospace}
+.pin.hex{border-radius:4px;color:var(--bg)}
+.mk.sh text{fill:var(--bg)}
+.mk.bl text{fill:var(--lbl);font-size:9.5px;paint-order:stroke;stroke:var(--roof);stroke-width:2.5px;stroke-linejoin:round}
+.mk.bl.sel text{fill:var(--route);font-size:12px}
+.pin.bl{width:auto;min-width:26px;padding:0 5px;border-radius:6px}
+.item .nm{font-weight:500;line-height:1.25}.item .wh{color:var(--muted);font-size:13px;line-height:1.3}
+.badge{display:inline-block;border-radius:999px;padding:2px 8px;font:500 10.5px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;vertical-align:middle}
+.b-vip{background:var(--info-soft);color:var(--ink)}.b-cc{background:var(--warn-soft);color:var(--warn)}.b-closed{background:var(--bad-soft);color:var(--bad)}.b-fee{background:var(--ok-soft);color:var(--ok)}
+#detail{padding:14px 18px 22px}
+#detail .back{background:none;border:0;padding:8px 0;color:var(--muted);min-height:36px}
+#detail h2{font-size:24px;line-height:1.1;letter-spacing:-.03em;margin:6px 0 4px;font-weight:600}
+#detail .wh{color:var(--muted)}
+#detail .tags{margin:10px 0;display:flex;gap:6px;flex-wrap:wrap}
+.hours{background:#1b1a18;color:#f3efe8;border-radius:8px;padding:12px 14px;margin:12px 0}
+.hours .mono{color:#a79f93;margin-bottom:6px}
+.hours div+div{margin-top:2px}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts button{flex:1;min-height:46px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2)}
+.acts .go{background:var(--route);border-color:var(--route);color:#fff}
+:root[data-theme="dark"] .acts .go{color:#14120f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .acts .go{color:#14120f}}
+.note{color:var(--muted);font-size:13px;margin-top:12px}
+.empty{padding:28px 18px;color:var(--muted)}
+/* svg */
+.lbl{font:500 11px "JetBrains Mono",monospace;letter-spacing:.08em;fill:var(--lbl);paint-order:stroke;stroke:var(--halo);stroke-width:3.5px;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
+.mk{cursor:pointer}.mk text{font:500 10.5px "JetBrains Mono",monospace;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.mk .ring{fill:none;stroke:var(--halo);stroke-width:2}
+.mk.sel .ring{stroke:var(--ink);stroke-width:3}
+@keyframes pulse{0%{r:9;opacity:.5}100%{r:26;opacity:0}}
+#mepulse{animation:pulse 1.8s ease-out infinite}
+/* phone */
+@media (max-width:860px){
+#app{display:block}
+#mapwrap{position:absolute;inset:0}
+#panel{position:absolute;left:0;right:0;bottom:0;height:var(--sheet,50%);max-height:92%;border-right:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:var(--pop);transition:height .2s cubic-bezier(.2,.7,.2,1)}
+#panel.drag{transition:none}
+#grab{display:block;width:100%;height:34px;background:none;border:0;flex:none;touch-action:none;cursor:grab}
+#grab::after{content:"";display:block;width:48px;height:5px;border-radius:999px;background:var(--line2);margin:0 auto}
+#scroll{display:block;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#body{overflow:visible;flex:none}
+.head{display:none}
+.grp{top:0}
+#panel.peek #scroll{overflow:hidden;flex:none}
+#panel.peek .chips,#panel.peek #body{display:none}
+#panel.peek #bar{padding-bottom:14px}
+#drop{left:12px;right:68px;transform:none;bottom:calc(var(--sheet,50%) + 12px);justify-content:space-between}
+#drop>span{display:none}
+#drop .sbtn{flex:1}
+.ctrl{top:auto;bottom:calc(var(--sheet,50%) + 12px);transition:bottom .2s}
+#credit{display:none}
+}
+</style>
+<div id="app">
+  <aside id="panel" aria-label="Directory and route">
+    <button id="grab" aria-label="Expand or collapse the panel"></button>
+    <div id="scroll"><div class="head">
+      <div style="flex:1"><h1>Resort <em>map</em></h1><div class="sub mono">Lifestyle Holidays · Cofresi</div></div>
+      <button id="theme" class="mono" aria-label="Switch light or dark theme">Dark</button>
+    </div>
+    <div id="bar">
+      <div class="search"><input id="q" type="search" placeholder="Where to?" aria-label="Search places" autocomplete="off"></div>
+      <div id="trip" hidden>
+        <button class="tend" id="tfrom" aria-label="Change start"><span class="dot me"></span><b id="fromtxt"></b></button>
+        <span class="arr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <button class="tend" id="tto" aria-label="Change destination"><span class="dot to"></span><b id="totxt"></b></button>
+        <button class="ib" id="swap" aria-label="Swap start and destination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></button>
+        <button class="ib" id="clear" aria-label="Clear route"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="rinfo" hidden></div>
+      <div class="quick">
+        <button class="qb mono" id="setme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg><span>Locate me</span></button>
+        <button class="qb mono" id="gohome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg><span>Go home</span></button>
+        <button class="qb mono" id="fromhome"><span>From home</span></button>
+      </div>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+    <div id="body"><div id="list"></div><div id="detail" hidden></div></div></div>
+  </aside>
+  <div id="mapwrap">
+    <svg id="map" role="application" aria-label="Resort map. Drag to pan, pinch or scroll to zoom."><g id="world"></g></svg>
+    <div id="north" aria-label="North is up"><svg width="22" height="26" viewBox="0 0 22 26"><path d="M11 2l6 15-6-3-6 3z" fill="var(--accent)"/><text x="11" y="25" text-anchor="middle" style="font:500 8px 'JetBrains Mono',monospace;fill:var(--ink)">N</text></svg></div>
+    <div id="drop" hidden><span class="mono">Dropped pin</span><button class="sbtn mono" id="dhere">I’m here</button><button class="sbtn pri mono" id="dgo">Go here</button><button class="ib" id="dx" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="toast" hidden role="status"></div>
+    <div id="banner" hidden><span id="bantxt">Tap the map where you are</span><button class="mono" id="bancancel">Cancel</button></div>
+    <div class="ctrl">
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="fit" aria-label="Show whole resort"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="credit" class="mono">Unofficial. Traced from the paper guest map.</div>
+  </div>
+</div>
+<script src="geo.js"></script>
+<script>
+// ---------- places (transcribed from the paper map legend) ----------
+const DIN='Dinner seatings 6pm / 7pm / 8pm / 9pm';
+const CATS={
+ shuttle:{t:'Shuttle stops',c:'var(--ink)',g:'Shuttle'},
+ lobby:{t:'Lobbies',c:'#6b4ea0',g:'Lobbies'},
+ area:{t:'Areas and villas',c:'#66615a',g:'Areas'},
+ bldg:{t:'Building and villa numbers',c:'#66615a',g:'Areas'},
+ rest:{t:'Restaurants',c:'#1f7a4d',g:'Eat'},
+ viprest:{t:'VIP restaurants',c:'#14543a',g:'Eat',a:'vip'},
+ viplite:{t:'VIP lite fare',c:'#7a5a12',g:'Eat',a:'vip'},
+ bar:{t:'Bars',c:'#9c2f5f',g:'Drink'},
+ vipbar:{t:'VIP bars',c:'#6f1f44',g:'Drink',a:'vip'},
+ cc:{t:"Chairman's Circle",c:'#8a6a1c',g:'Eat',a:'cc'},
+ beach:{t:'Beaches',c:'#b07a00',g:'Beaches'},
+ pool:{t:'Pools',c:'#1f7fa8',g:'Pools'},
+ ent:{t:'Entertainment',c:'#4d3db0',g:'Fun'},
+ amen:{t:'Amenities',c:'#c9490b',g:'Amenities'}
+};
+const GROUPS=['All','Eat','Drink','Beaches','Pools','Lobbies','Shuttle','Amenities','Fun','Areas'];
+// [cat, label, name, where, hours[], x, y, flags]  flags: c closed, f extra fee, v vip, k chairman's circle, a approximate pin
+const RAW=[
+['shuttle','1','The Tropical Lobby','Shuttle stop 1',[],619,1557],['shuttle','2','Yin Yang Spa','Shuttle stop 2',[],455,1587],['shuttle','3','Cofresi Palm Beach','Shuttle stop 3',[],481,1331],['shuttle','4','Cofresi Palm Lobby','Shuttle stop 4',[],272,1415],['shuttle','5','Presidential Suites Lobby','Shuttle stop 5',[],313,1737],['shuttle','6','Crown & Residence Suites Lobby','Shuttle stop 6',[],537,1821],['shuttle','7','Tennis Courts / VIP World','Shuttle stop 7',[],877,1665],['shuttle','8','Crown Villa #5','Shuttle stop 8',[],1162,1482],['shuttle','9','VIP Beach','Shuttle stop 9',[],902,1495],['shuttle','10','VIP Tower','Shuttle stop 10',[],761,1598],
+['lobby','A','The Tropical and Royal Suites Lobby','The Tropical',['Open 24/7'],665,1537],['lobby','B','The Villa Lounge','Villa check-in',['Open 7am - 11pm'],991,1627],['lobby','C','Crown & Residence Suites Lobby','Crown and Residence Suites',['Open 7am - 11pm'],575,1840],['lobby','D','Presidential Suites Lobby','Presidential Suites',['Open 7am - 11pm'],277,1730],['lobby','E','Cofresi Palm Beach & Spa Resort Lobby','Cofresi Palm',['Open 24/7'],287,1475],['lobby','F','Sunrise Suites','Check-in at Presidential Suites',['Open 7am - 11pm'],297,1705],
+['area','','Cofresi Palm Beach & Spa Resort','Hotel',[],340,1392],['area','','The Tropical','Hotel',[],770,1508],['area','','Presidential Suites','Suites',[],170,1650],['area','','Sunrise Suites','Suites',[],455,1660],['area','','Royal Villas','Villas',[],590,1722],['area','','Royal Suites','Suites',[],948,1560],['area','','Crown Villas (north)','Villas, by shuttle stop 8',[],1085,1560],['area','','Crown Villas (south)','Villas',[],1060,1935],['area','','Crown Suites','Suites',[],330,1850],['area','','Residence Suites','Suites',[],520,1880],['area','','Villa Park','Villas',[],760,2330],['area','','Royal Lake Village','Villas',[],1060,2700],['area','','Ocean World','Marine park',[],420,520],['area','','VIP World','VIP Tower, pool and Colosseum',[],800,1690],['area','','Main Entrance','Gate on the main road',[],66,1706],
+['rest','1','Casablanca','International buffet · The Tropical',['Breakfast 7am - 10:30am','Lunch 12:30pm - 3pm',DIN,'Snacks 11pm - 4:30am'],715,1514],['rest','2','Indochine','Asian cuisine · The Tropical',[DIN],774,1474],['rest','3','The Blue Lagoon','Caribbean grill · on the beach at Tropical',[DIN],742,1395],['rest','4','Bellini','Italian cuisine · Residence Suites',['Breakfast 7am - 10:30am','Lunch 11am - 5pm',DIN],492,1836],['rest','5','Trapiche Paradise','Tex-Mex cuisine · Royal Suites',[DIN],960,1625],['rest','6','The Pearl','International buffet · Cofresi Palm',['Breakfast 7am - 10:30am','Lunch 12:30pm - 3pm',DIN,'Snacks 11:30pm - 4:30am'],360,1520],['rest','7','Moomtaz','Thai food · Cofresi Palm, inside The Pearl',[DIN],381,1481],['rest','8','El Pilón','Authentic Dominican cuisine · Cofresi Palm beachside',['Lunch 12pm - 5pm',DIN],620,1340],['rest','9',"Johnny's",'International cuisine · Cofresi Palm · seasonal',[DIN],390,1529],['rest','10','Moonlight','International cuisine · Cofresi Palm beachside · seasonal',[DIN],599,1311],['rest','11','Rodizio','Brazilian churrascaria · Cofresi Palm',[DIN],337,1494],
+['bar','1','La Cayena','Lobby bar · Tropical Lobby',['Open 10am - 12am'],641,1525],['bar','2','Las Canas','Pool bar · Tropical Pool',['Open 10am - 12am'],739,1439],['bar','3','Mirage','Pool bar · Crown Suites Pool',['Open 10am - 5pm'],407,1785],['bar','4','Stars','Colosseum bar',['Open 8pm - 11pm','Only on show nights'],827,1777],['bar','5','Sizzle','At the Lights, Camera, Action Theater',['Open 8:30pm - 10:30pm','Only on show nights'],306,1420],['bar','6','Aqua','Swim-up bar · Cofresi Palm',['Open 10am - 5pm'],332,1420],['bar','7','Cheers','Pool bar · Cofresi Palm',['Open 10am - 12am'],360,1457],['bar','8','Frost','Pool bar · Cofresi Palm building 206/207',['Open 10am - 5pm'],520,1470,'a'],['bar','9','Pirates Cove','Pool bar · Cofresi Beach',['Open 10am - 6pm'],614,1281],['bar','10','Chasers','Pool bar · Royal Suites Pool',['Open 10am - 6pm'],924,1614],['bar','11','Bourbon Street Bar','Presidential Suites',['Open 10am - 11pm'],274,1687],
+['viprest','1','V.I.P Simply Gourmet','Steak and seafood · V.I.P World',[DIN],819,1645,'v'],['viprest','2','Intimates','Seafood · inside Blue Lagoon',['Lunch 12pm - 5pm',DIN],727,1375,'v'],['viprest','3','Azul','Signature cuisine · 4th floor of the Tower',['Lunch 11:30am - 2:30pm',DIN],745,1655,'v'],['viprest','4','Blues Restaurant','Presidential Suites · all members and guests staying at PS',['Breakfast 7am - 10:30am','Lunch 12:30pm - 3pm',DIN],270,1657,'v'],['viprest','5','Wine Cellar','Brazilian churrascaria · Cofresi Palm, V.I.P section 2nd floor',['Seatings 6pm - 10pm'],315,1512,'v'],['viprest','6','Jazz','French bistro · Presidential Suites',[DIN],246,1675,'v'],['viprest','7','Tapas Lounge','Spanish hors d\u2019oeuvres · VIP a la carte',[DIN],359,1489,'v'],
+['viplite','1','The Diamond Grill','Déjà View Beach',['Lunch 11am - 5pm'],511,1246,'vk'],['viplite','2','Beach Avenue Grill','Harmony Beach',['Open 11am - 5pm'],667,1334,'v'],['viplite','3','Vienna Coffee House','V.I.P World',['Open 7am - 6pm'],847,1660,'v'],['viplite','4','Zen','Sushi and Asian bar · V.I.P Beach',['Open 11am - 5pm'],862,1382,'v'],['viplite','5','Coconuts','Lite fare · Serenity Beach',['Open 11am - 5pm'],1440,1475,'vc'],['viplite','6','Scoops','Ice cream · Harmony Beach',['Open 11am - 5pm'],666,1309,'v'],['viplite','7',"Anja's Lounge",'4th floor of the Tower',['Drinks 10am - 11pm','Lunch Monday - Friday 11am - 5pm'],750,1625,'v'],['viplite','8','Oh Crepes!','Gourmet crepes · Harmony Beach',['Open 11am - 5pm'],690,1322,'v'],['viplite','9','NV Pizza','NV Beach',['Open 11am - 5pm'],561,1276,'v'],['viplite','10','Half Shell','Intimates rooftop',['Open 11am - 2:30pm'],757,1379,'v'],['viplite','11',"Liam's On The Go",'Fast food · Lifestyle Beach',['Open 11am - 5pm'],752,1354,'v'],['viplite','12','VIP Pool Bar','V.I.P Pool',['Open 10am - 12am'],840,1715,'v'],
+['vipbar','1','Cosmopolitans','V.I.P Pool',['Open 10am - 12am'],852,1692,'v'],['vipbar','2','Bubbles','V.I.P Beach',['Open 10am - 6pm'],809,1375,'v'],['vipbar','3','On The Rocks','Serenity Beach',['Open 10am - 6pm'],1442,1450,'vc'],['vipbar','4','Essence','The Villa Lounge reception',['Open 10am - 11pm'],989,1600,'v'],['vipbar','5','Breezy Blends Bar','Harmony Beach',['Open 10am - 6pm'],707,1340,'v'],['vipbar','6','Cafe Java','2nd floor of the Tower',['Open 10am - 6pm'],772,1658,'v'],['vipbar','7','Mixology','V.I.P Beach',['Open 10am - 6pm'],912,1367,'v'],['vipbar','8','Celebrations','3rd floor of the Tower',['Open 10am - 6pm'],790,1620,'v'],['vipbar','9','The Spot','Balcony level of V.I.P Pool',['Open 10am - 11pm'],852,1755,'v'],['vipbar','10','Las Palmas','Serenity Beach',['Open 10am - 6pm'],1412,1484,'vc'],['vipbar','11','The Crystal Bar','Déjà View Beach',['Open 10am - 6pm'],534,1269,'v'],['vipbar','12','The Corner Bar','Cofresi Palm · NV Beach',['Open 10am - 6pm'],582,1290,'v'],['vipbar','13',"Liam's Beach Bar",'Lifestyle Beach',['Open 10am - 6pm'],774,1331,'v'],
+['cc','A','CC Tower Terrace','VIP Tower',['Open 4pm - 12am'],712,1622,'k'],['cc','B','The Dome','Chairman Circle only',[],238,367,'k'],['cc','B','Ocean','Steak and seafood · listed under The Dome',['Breakfast 8am - 11am',DIN],250,385,'ka'],['cc','B','Aquarella','Listed under The Dome',['Bar 9am - 5pm','Food 11am - 4:30pm'],225,385,'ka'],['cc','C','Sealavie Beach','Sea La Vie Beach',[],532,1144,'k'],['cc','C','Saffron Restaurant','Listed under Sealavie Beach',[DIN],520,1160,'ka'],['cc','C','Sealavie Beach Bar','Sea La Vie Beach',['Bar 10am - 6pm','Lunch 11am - 5pm'],545,1162,'ka'],['cc','D','The Wafflerie','Tropical Relax Pool / VIP Beach',['Open 10am - 5pm'],839,1411,'k'],['cc','E','The Monarch Lounge','At Sunrise Suites · CC / CCSE / OC / LRE only',['Open 12pm - 3am'],411,1675,'k'],['cc','F','Skewers','Mediterranean cuisine · Harmony Beach · adults only',[DIN],686,1350,'k'],['cc','G','El Lago','Mexiart taqueria · Royal Lake Village',['Open 11am - 5pm'],1139,2805,'k'],['cc','H','Espadin Bar','Royal Lake Village',['Open 10am - 5pm'],1158,2835,'k'],
+['beach','1','Lifestyle Beach','VIP members',['Bars 10am - 6pm','Food 11am - 5pm'],745,1321,'v'],['beach','2','Serenity Beach','VIP members',['Bars 10am - 6pm','Food 11am - 5pm'],1412,1457,'vc'],['beach','3','Harmony Beach','VIP members',['Bars 10am - 6pm','Food 11am - 5pm'],682,1295,'v'],['beach','4','V.I.P Beach','',['Bars 10am - 6pm','Food 11am - 5pm'],830,1347],['beach','5','Déjà View Beach',"Chairman's Circle",['Bars 10am - 6pm','Food 11am - 5pm'],564,1204,'k'],['beach','6','Cofresi Beach','',['Bars 10am - 6pm','Food 11am - 5pm'],632,1262],['beach','7','NV Beach','VIP members',['Bars 10am - 6pm','Food 11am - 5pm'],594,1241,'v'],
+['pool','1','V.I.P Pool','VIP members',['Open 10am - 12am'],866,1730,'v'],['pool','2','Tropical Pool','The Tropical',['Open 9am - 7pm'],767,1440],['pool','3','Tropical Relax Pool','The Tropical',['Open 9am - 7pm'],821,1467],['pool','4','Residence Suites Pool','',['Open 9am - 7pm'],497,1867],['pool','5','Crown Suites Pool','',['Open 9am - 7pm'],365,1785],['pool','6','Royal Suites Pool','',['Open 9am - 7pm'],914,1586],['pool','7','Cofresi Palm Main Lobby Pool','',['Open 9am - 7pm'],359,1426],['pool','8','Cofresi Palm Cave Pool','',['Open 9am - 7pm'],386,1426],['pool','9',"Cofresi Palm Kid's Pool",'',['Open 9am - 7pm'],405,1446],['pool','10','Cofresi Palm Family Friendly Pool','',['Open 9am - 7pm'],430,1470,'a'],['pool','11','Cofresi Palm Ocean Side Pool','',['Open 9am - 7pm'],534,1326],['pool','12','Cofresi Palm Ocean Front Pool','',['Open 9am - 7pm'],582,1336],['pool','13','Cofresi Palm Yin Yang Spa Pool','',['Open 9am - 7pm'],542,1541],['pool','14','Presidential Suites Pool','',['Open 9am - 7pm'],205,1687],
+['ent','1','The Colosseum','V.I.P World',['Open 8:30pm - 10:30pm'],812,1739],['ent','2','Lights, Camera, Action Theater','Cofresi Palm Lobby',['Open 8:30pm - 10:30pm'],317,1446],['ent','3','Lifestyle Royale Games & Sports Bar','At Sunrise Suites · all guests',['Open 12pm - 2am'],345,1712],
+['amen','1',"Teen's Club",'',['Open 10am - 12pm / 3pm - 6pm'],665,1364,'c'],['amen','2','Yin Yang Spa Health & Wellness','At Tropical',['Open 8am - 8pm','Closing time may vary during low season'],672,1396,'f'],['amen','3','Xtreme Zone','',['Open 7am - 12pm / 3pm - 8pm'],380,1577,'f'],['amen','4','Tennis and Pickle Ball Courts','',['Open 7am - 12pm / 3pm - 8pm'],262,1615],['amen','5','Caribbean Gift Shop','Gift shop · Tropical',['Open 8am - 10pm','Closing times may vary during low season'],681,1494,'f'],['amen','5','The Shops','Gift shop · Cofresi Palm Lobby',['Open 8am - 6pm','Closing times may vary during low season'],269,1456,'f'],['amen','6','Animation Center','',['Open 8am - 6pm'],702,1460],['amen','7','Excursions Center','Main office in VIP World',['Open 9am - 6pm'],825,1677,'f'],['amen','7','Excursions Center (Tropical)','The Tropical',['Open 8am - 5pm'],692,1552,'f'],['amen','8','LHVR Plaza','Hotel administration offices',['Open 9am - 6pm'],324,1772],['amen','9','Lifestyle Real Estate Office','',['Sales office 8am - 6pm','Concierge 8am - 8pm','Owners lounge 9am - 5pm'],880,1617],['amen','10','V.I.P Tower','V.I.P offices and LHVC presentation center',['V.I.P offices 9am - 6pm'],770,1632],['amen','11','Water Sports Center','Cofresi Palm, Pilon Restaurant area',['Open 9am - 5pm'],641,1286],['amen','11','Water Sports Center (Tropical)','Tropical Pool area',['Open 9am - 5pm'],689,1439],['amen','12','Medical Center','',['Open 24/7'],487,1595,'f'],['amen','13','Yin Yang Spa','At Cofresi Palm',['Open 8am - 8pm','Closing time may vary during low season'],547,1494,'f'],['amen','14','Wedding Gazebo','At Cofresi Palm Beach',[],612,1256],['amen','15',"Kid's Club",'At Cofresi Palm',['Open 9am - 12pm / 2pm - 5pm'],404,1494],['amen','16','Helicopter Pad','',[],1147,1680],['amen','17','Duty-Free Shop','',[],847,1572],['amen','18','ATM','Cofresi Palm Lobby',[],311,1485],['amen','18','ATM','Tropical Lobby',[],679,1524],['amen','18','ATM','Duty-Free Shop',[],815,1580],['amen','18','ATM','Medical Center',[],510,1617],['amen','19','Center Court','',[],1014,1666]
+];
+// building and villa numbers read from close-up photos of the paper map: [kind, number, x, y]
+const BLD=[["Cofresi Palm building","42",436,1350],["Cofresi Palm building","41",522,1363],["Cofresi Palm building","206",499,1442],["Cofresi Palm building","207",536,1448],["Presidential Suites building","312",219,1551],["Presidential Suites building","313",255,1552],["Presidential Suites building","309",282,1574],["Presidential Suites building","310",214,1585],["Presidential Suites building","311",249,1593],["Royal Villa","1",423,1732],["Royal Villa","24",433,1768],["Residence Suites building","A",440,1833],["Residence Suites building","B",526,1850],["Tropical building","E1",676,1453],["Tropical building","E2",624,1486],["Tropical building","E3",708,1578],["Tropical building","E4",770,1542],["Tropical building","E5",839,1523],["Tropical building","E6",885,1477],["Cofresi Palm building","203",537,1565],["Royal Villa","27",611,1631],["Royal Villa","28",642,1619],["Royal Villa","29",672,1618],["Royal Villa","26",588,1654],["Royal Villa","25",570,1675],["Royal Villa","31",643,1676],["Royal Villa","30",671,1666],["Royal Villa","32",621,1693],["Royal Villa","36",687,1722],["Royal Villa","2",471,1730],["Royal Villa","3",500,1731],["Royal Villa","4",529,1732],["Royal Villa","5",559,1732],["Royal Villa","6",588,1731],["Royal Villa","7",618,1731],["Royal Villa","8",649,1732],["Royal Villa","9",693,1778],["Royal Villa","10",725,1786],["Royal Villa","11",753,1793],["Royal Villa","23",472,1792],["Royal Villa","22",501,1794],["Royal Villa","21",530,1794],["Royal Villa","20",559,1795],["Royal Villa","19",589,1796],["Royal Villa","18",619,1796],["Royal Villa","17",650,1797],["Royal Villa","16",683,1820],["Royal Villa","15",717,1830],["Royal Villa","14",753,1836],["Royal Villa","13",789,1839],["Residence Suites building","E",592,1870],["Residence Suites building","H",657,1907],["Residence Suites building","D",493,1901],["Residence Suites building","F",544,1905],["Residence Suites building","G",598,1918],["Crown Villa","41",968,1785],["Crown Villa","42",1013,1788],["Crown Villa","43",1073,1806],["Crown Villa","44",1134,1807],["Crown Villa","45",1149,1843],["Crown Villa","46",1118,1861],["Crown Villa","73",1166,1882],["Crown Villa","60",1007,1894],["Crown Villa","48",1154,1963],["Crown Villa","49",1113,1999],["Crown Villa","50",1087,2029],["Crown Villa","51",1064,2061],["Crown Villa","72",985,2058],["Crown Villa","55",1026,2015],["Crown Villa","E35",1222,1958],["Crown Villa","E37",1293,1938],["Crown Villa","E39",1362,1938],["Crown Villa","E36",1342,1966],["Crown Villa","E32",1198,1990],["Crown Villa","E34",1265,1989],["Crown Villa","E31",1243,2024],["Crown Villa","E33",1309,2022],["Crown Villa","E26B",1168,2032],["Crown Villa","E19",1149,2131],["Crown Villa","E23",1225,2125],["Crown Villa","E18",1203,2159],["Crown Villa","E22",1259,2162],["Crown Villa","E8",1125,2182],["Crown Villa","E17",1231,2198],["Crown Villa","E7",1163,2210],["Crown Villa","E16",1268,2236],["Crown Villa","E6",1226,2271],["Crown Villa","E13",1296,2271],["Crown Villa","E5",1249,2298],["Crown Villa","E12",1316,2306],["Crown Villa","E4",1278,2341],["Crown Villa","E11",1332,2338],["Crown Villa","E3",1297,2378],["Crown Villa","E10",1346,2372],["Crown Villa","TC1",1088,1357],["Crown Villa","TC2",1104,1325],["Crown Villa","TC3",1117,1287],["Crown Villa","TC4",1124,1252],["Crown Villa","TC6",1164,1199],["Crown Villa","TC8",1235,1207],["Crown Villa","2A",981,1411],["Crown Villa","2B",1002,1412],["Crown Villa","C",999,1372],["Crown Villa","3",1040,1405],["Crown Villa","4",1109,1422],["Crown Villa","5",1151,1446],["Crown Villa","6",1196,1502],["Crown Villa","16",1030,1517],["Crown Villa","17",1085,1532],["Crown Villa","18A",1122,1552],["Crown Villa","18B",1142,1556],["Crown Villa","21",984,1557],["Crown Villa","22",1047,1577],["Crown Villa","23",1094,1591],["Crown Villa","24",1133,1610],["Crown Villa","7",1211,1583],["Crown Villa","8",1212,1634]];
+BLD.forEach(b=>RAW.push(['bldg',b[1],b[0]+' '+b[1],'Number printed on the paper map',[],b[2],b[3]]));
+const P=RAW.map((r,i)=>({i,cat:r[0],n:r[1],name:r[2],where:r[3],hours:r[4],x:r[5],y:r[6],f:r[7]||''}));
+const LABELS=[['COFRESI PALM',335,1288],['THE TROPICAL',770,1500],['PRESIDENTIAL SUITES',150,1590],['SUNRISE SUITES',455,1655],['ROYAL VILLAS',582,1610],['ROYAL SUITES',948,1478],['CROWN VILLAS',1058,1478],['CROWN VILLAS',1092,1953],['CROWN SUITES',296,1892],['RESIDENCE SUITES',517,1952],['VILLA PARK',827,2153],['ROYAL LAKE VILLAGE',1120,2466],['OCEAN WORLD',420,500],['THE DOME',300,352],['SERENITY BEACH',1440,1415],['MAIN ENTRANCE',95,1740],['VIP WORLD',815,1800],['MARINA',330,250]];
+
+// ---------- draw the map ----------
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const W=1560,H=3440,world=$('#world'),svg=$('#map');
+const pl=a=>a.map((p,i)=>(i?'L':'M')+p[0]+','+p[1]).join('');
+const LAND=[[-4000,7000],[-4000,430],[60,425],[120,400],[150,370],[190,345],[215,330],[240,318],[290,330],[330,335],[370,315],[400,300],[432,300],[443,380],[500,416],[543,466],[564,537],[557,609],[529,651],[457,701],[443,744],[486,794],[536,851],[550,937],[545,1030],[560,1100],[610,1150],[680,1215],[760,1290],[835,1297],[910,1300],[960,1295],[1000,1275],[1020,1240],[1030,1190],[1040,1150],[1060,1100],[1110,1055],[1180,1040],[1262,1048],[1298,1100],[1310,1150],[1360,1200],[1395,1250],[1405,1300],[1385,1340],[1360,1360],[1370,1390],[1410,1420],[1460,1435],[1500,1440],[5500,1440],[5500,7000]];
+(function draw(){
+  const defs=el('defs',{},world);
+  el('path',{d:pl(LAND)+'Z'},el('clipPath',{id:'landclip'},defs));
+  el('rect',{x:-4000,y:-4000,width:9500,height:11000,fill:'var(--sea)'},world);
+  // breakwater + marina piers
+  el('path',{d:pl([[54,212],[143,173],[286,123],[400,101],[464,123],[493,187],[493,251],[464,316],[432,358]]),fill:'none',stroke:'var(--sand)','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'},world);
+  let piers='';[[243,205,243,316],[314,194,314,316],[386,198,386,309]].forEach(([a,b,c,d])=>{piers+=`M${a},${b}L${c},${d}`;for(let y=b+12;y<d-20;y+=20)piers+=`M${a-22},${y}L${a+22},${y}`});
+  [[64,330,36,416],[107,330,79,416],[143,330,118,410]].forEach(([a,b,c,d])=>piers+=`M${a},${b}L${c},${d}`);
+  el('path',{d:piers,stroke:'var(--road)','stroke-width':4,'stroke-linecap':'round',fill:'none',opacity:.9},world);
+  el('path',{d:pl(LAND)+'Z',fill:'var(--land)'},world);
+  const sg=el('g',{'clip-path':'url(#landclip)',fill:'none',stroke:'var(--sand)','stroke-linejoin':'round','stroke-linecap':'round'},world);
+  el('path',{d:pl(LAND.slice(12,26)),'stroke-width':30},sg);
+  el('path',{d:pl(LAND.slice(35,51)),'stroke-width':34},sg);
+  el('path',{d:pl([[500,1110],[560,1100],[610,1150],[680,1215],[760,1290],[835,1297],[910,1300],[960,1295],[1000,1275],[1020,1240],[1030,1190],[1040,1150],[1052,1200],[1040,1285],[1005,1345],[940,1368],[860,1392],[800,1380],[740,1368],[690,1348],[640,1328],[600,1304],[558,1282],[520,1252],[488,1200],[480,1150]])+'Z',fill:'var(--sand)',stroke:'none'},sg);
+  el('path',{d:pl([[1380,1445],[1460,1435],[1700,1440],[1700,1505],[1432,1502],[1392,1472]])+'Z',fill:'var(--sand)',stroke:'none'},sg);
+  el('ellipse',{cx:1450,cy:1350,rx:44,ry:23,transform:'rotate(18 1450 1350)',fill:'var(--sand)'},world);
+  el('ellipse',{cx:1450,cy:1350,rx:26,ry:11,transform:'rotate(18 1450 1350)',fill:'var(--land)'},world);
+  // inland water
+  const wg=el('g',{fill:'var(--water)'},world);
+  el('ellipse',{cx:371,cy:423,rx:44,ry:34},wg);el('ellipse',{cx:436,cy:566,rx:72,ry:78},wg);
+  el('rect',{x:727,y:2437,width:126,height:29,rx:12},wg);
+  el('path',{d:pl([[500,2745],[560,2690],[640,2690],[650,2740],[580,2775],[520,2790]])+'Z'},wg);
+  el('path',{d:pl([[540,2850],[600,2792],[680,2792],[670,2850],[600,2880],[545,2885]])+'Z'},wg);
+  el('ellipse',{cx:1108,cy:2822,rx:24,ry:40,transform:'rotate(15 1108 2822)'},wg);
+  P.filter(p=>p.cat=='pool').forEach(p=>el('ellipse',{cx:p.x,cy:p.y+2,rx:17,ry:11},wg));
+  // highway
+  el('path',{d:pl(GEO.hwy),fill:'none',stroke:'var(--hwy)','stroke-width':26,'stroke-linecap':'round','stroke-linejoin':'round'},world);
+  el('path',{d:pl(GEO.hwy),fill:'none',stroke:'var(--roadc)','stroke-width':2,'stroke-dasharray':'10 12',opacity:.7},world);
+  // roads
+  const rd=GEO.roads.map(pl).join('')+pl(GEO.shuttle);
+  el('path',{d:rd,fill:'none',stroke:'var(--roadc)','stroke-width':11,'stroke-linecap':'round','stroke-linejoin':'round'},world);
+  el('path',{d:rd,fill:'none',stroke:'var(--road)','stroke-width':7.5,'stroke-linecap':'round','stroke-linejoin':'round'},world);
+  el('path',{d:pl(GEO.shuttle),fill:'none',stroke:'var(--ink)','stroke-width':2.2,'stroke-dasharray':'2 7','stroke-linecap':'round',opacity:.85},world);
+  el('path',{d:GEO.roofs,fill:'var(--roof)'},world);
+  el('g',{id:'accg'},world);el('g',{id:'routeg'},world);
+  const lg=el('g',{id:'labels'},world);
+  LABELS.forEach(([t,x,y])=>{const g=el('g',{class:'lb','data-x':x,'data-y':y},lg);el('text',{class:'lbl'},g).textContent=t});
+  const mg=el('g',{id:'marks'},world);
+  P.forEach(p=>{if(p.cat=='area')return;if(p.cat=='bldg'){const g=el('g',{class:'mk bl','data-i':p.i},mg);el('rect',{x:-13,y:-8,width:26,height:16,fill:'transparent'},g);el('text',{},g).textContent=p.n;p.g=g;return}const g=el('g',{class:'mk'+(p.cat=='shuttle'?' sh':''),'data-i':p.i,tabindex:-1},mg);const c=CATS[p.cat].c;
+    if(p.cat=='shuttle')el('path',{d:'M-12,0L-6,-10.5L6,-10.5L12,0L6,10.5L-6,10.5Z',fill:c,class:'ring',style:'fill:'+c},g);
+    else el('circle',{r:10.5,class:'ring',style:'fill:'+c},g);
+    if(/[vk]/.test(p.f)&&p.cat!='shuttle')el('circle',{r:13.5,fill:'none',stroke:c,'stroke-width':1.5},g);
+    el('text',{},g).textContent=p.n;p.g=g});
+  el('g',{id:'dropg'},world);el('g',{id:'homeg'},world);el('g',{id:'meg'},world);
+})();
+const HOME=P.find(p=>p.cat=='bldg'&&p.n=='E35');HOME.name='Home (E35)';
+(function(){const g=el('g',{class:'mk','data-i':HOME.i,'data-x':HOME.x,'data-y':HOME.y},$('#homeg'));el('circle',{r:13,fill:'var(--accent)',stroke:'#fff','stroke-width':2.5},g);el('path',{d:'M-7,0L0,-6.5L7,0M-5,-1V6H5V-1',fill:'none',stroke:'#fff','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'},g)})();
+
+// ---------- view (pan / zoom) ----------
+const view={x:0,y:0,k:.3};let filter='All',sel=null;
+const KEY=new Set(['shuttle','lobby','beach']);
+function size(){const r=svg.getBoundingClientRect();return [r.width,r.height]}
+function sheetPad(){return matchMedia('(max-width:860px)').matches?$('#panel').getBoundingClientRect().height:0}
+function apply(){
+  world.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);
+  const s=Math.max(.55,Math.min(1/view.k,2.4)),det=view.k>=.75;
+  P.forEach(p=>{if(!p.g)return;const on=p===sel||p===dest||(filter=='All'?(det||KEY.has(p.cat)):CATS[p.cat].g==filter);
+    if(p.cat=='bldg'){const o=p===sel||p===dest||view.k>=1.25&&(filter=='All'||filter=='Areas');p.g.style.display=o?'':'none';if(o)p.g.setAttribute('transform',`translate(${p.x},${p.y}) scale(${Math.max(.45,Math.min(1/view.k,1))})`);return}
+    p.g.style.display=on?'':'none';if(on)p.g.setAttribute('transform',`translate(${p.x},${p.y}) scale(${p===sel?s*1.25:s})`)});
+  const ls=Math.max(.8,Math.min(1/view.k,3));
+  const used=[];document.querySelectorAll('.lb').forEach(g=>{const x=+g.dataset.x*view.k,y=+g.dataset.y*view.k,hw=g.textContent.length*4.1*ls*view.k+4,hh=8*ls*view.k;
+    const hit=used.some(u=>Math.abs(u[0]-x)<u[2]+hw&&Math.abs(u[1]-y)<u[3]+hh);g.style.display=hit?'none':'';if(!hit){used.push([x,y,hw,hh]);g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${ls})`)}});
+  const m=$('#meg');document.querySelectorAll('#dropg g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${1/view.k})`));document.querySelectorAll('#homeg g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${Math.max(.7,Math.min(1/view.k,2.6))})`));m.querySelectorAll('g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${1/view.k})`));
+}
+function zoomAt(cx,cy,f){const k=Math.max(.12,Math.min(4,view.k*f));f=k/view.k;view.x=cx-(cx-view.x)*f;view.y=cy-(cy-view.y)*f;view.k=k;apply()}
+let anim=0;
+function flyTo(x,y,k){const [w,h]=size(),hv=h-sheetPad();const t={k,x:w/2-x*k,y:hv/2-y*k},s={...view},t0=performance.now();
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(view,t);return apply()}
+  cancelAnimationFrame(anim);(function step(n){let u=Math.min(1,(n-t0)/420);u=1-Math.pow(1-u,3);view.k=s.k+(t.k-s.k)*u;view.x=s.x+(t.x-s.x)*u;view.y=s.y+(t.y-s.y)*u;apply();if(u<1)anim=requestAnimationFrame(step)})(t0)}
+function fitBox(x0,y0,x1,y1,pad=50){const [w,h]=size(),hv=Math.max(120,h-sheetPad());const k=Math.min(2.2,Math.min((w-pad*2)/(x1-x0),(hv-pad*2)/(y1-y0)));flyTo((x0+x1)/2,(y0+y1)/2,k)}
+function fitAll(){fitBox(0,90,W,3200,10)}
+function fitCore(){fitBox(60,1130,1500,2000,10)}
+const toMap=(cx,cy)=>{const r=svg.getBoundingClientRect();return [(cx-r.left-view.x)/view.k,(cy-r.top-view.y)/view.k]};
+const ptrs=new Map();let tap=null,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);cancelAnimationFrame(anim);
+  if(ptrs.size==1)tap={x:e.clientX,y:e.clientY,t:Date.now(),el:e.target};else{tap=null;const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])}}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId),r=svg.getBoundingClientRect();
+  if(ptrs.size==1){view.x+=e.clientX-p[0];view.y+=e.clientY-p[1];apply()}
+  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size==2&&pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt((a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top,d/pinch.d);pinch.d=d}
+  if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(tap&&e.type=='pointerup'&&Date.now()-tap.t<500){const m=tap.el.closest&&tap.el.closest('.mk');
+    if(picking){const [x,y]=toMap(e.clientX,e.clientY);setMe({x,y,name:'My spot'});}
+    else if(m){hideDrop();openPlace(P[+m.dataset.i],false)}
+    else{const [x,y]=toMap(e.clientX,e.clientY);showDrop(x,y)}}
+  tap=null};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0016))},{passive:false});
+const zc=f=>{const [w,h]=size();zoomAt(w/2,(h-sheetPad())/2,f)};
+$('#zin').onclick=()=>zc(1.5);$('#zout').onclick=()=>zc(1/1.5);$('#fit').onclick=fitAll;
+
+// ---------- path network + routing ----------
+const nodes=new Map(),N=[],segs=[];
+function nid(x,y){const k=x+','+y;let i=nodes.get(k);if(i==null){i=N.length;nodes.set(k,i);N.push({x,y,e:[]})}return i}
+function link(a,b){if(a==b)return;const d=Math.hypot(N[a].x-N[b].x,N[a].y-N[b].y);N[a].e.push([b,d]);N[b].e.push([a,d])}
+GEO.roads.concat([GEO.shuttle]).forEach(r=>{for(let i=1;i<r.length;i++){const a=nid(r[i-1][0],r[i-1][1]),b=nid(r[i][0],r[i][1]);if(a!=b){link(a,b);segs.push([a,b])}}});
+function snap(x,y){let best=null,bd=1e9;for(const [a,b] of segs){const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;let t=L?((x-A.x)*dx+(y-A.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));const qx=A.x+t*dx,qy=A.y+t*dy,d=Math.hypot(qx-x,qy-y);if(d<bd){bd=d;best={a,b,x:qx,y:qy,da:Math.hypot(qx-A.x,qy-A.y),db:Math.hypot(qx-B.x,qy-B.y)}}}return best}
+function findRoute(s,t){const S=snap(s.x,s.y),T=snap(t.x,t.y),n=N.length,dist=new Float64Array(n+1).fill(Infinity),prev=new Int32Array(n+1).fill(-1),done=new Uint8Array(n+1);
+  // same segment shortcut
+  dist[S.a]=S.da;dist[S.b]=S.db;
+  for(;;){let u=-1,m=Infinity;for(let i=0;i<n;i++)if(!done[i]&&dist[i]<m){m=dist[i];u=i}if(u<0)break;done[u]=1;for(const [v,w] of N[u].e)if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u}}
+  let end=dist[T.a]+T.da<dist[T.b]+T.db?T.a:T.b,len=Math.min(dist[T.a]+T.da,dist[T.b]+T.db);
+  const pts=[[t.x,t.y],[T.x,T.y]];
+  const direct=((S.a==T.a&&S.b==T.b)||(S.a==T.b&&S.b==T.a))?Math.hypot(S.x-T.x,S.y-T.y):Infinity;
+  if(direct<len)len=direct;else for(let u=end;u>=0;u=prev[u])pts.push([N[u].x,N[u].y]);
+  pts.push([S.x,S.y],[s.x,s.y]);return {pts:pts.reverse(),len}}
+
+
+// ---------- real-world georeference (approximate) ----------
+// The paper map is an illustration, not to scale. A smooth warp fitted to ~27 matched points
+// (the shared home pin plus road junctions matched against OpenStreetMap) converts between the two.
+const TPS={"S":[[2.38,3.67],[4.0,8.23],[4.62,12.0],[4.81,13.31],[2.72,14.15],[3.8,14.35],[0.62,17.05],[3.13,17.37],[6.19,15.57],[5.37,18.21],[8.0,18.57],[8.77,16.65],[9.02,14.95],[11.62,14.82],[11.95,12.22],[12.0,14.35],[12.95,15.37],[12.22,19.58],[9.85,19.0],[10.9,22.0],[12.07,24.6],[10.5,28.0],[6.0,28.5],[5.17,19.55],[8.3,13.47],[14.1,14.7],[7.67,14.4]],"D":[[-8.5,12.15],[-6.5,8.6],[-6.25,6.0],[-6.1,5.0],[-7.65,4.05],[-6.9,4.0],[-8.9,2.25],[-7.3,1.6],[-4.65,2.85],[-5.45,1.65],[-3.3,1.15],[-2.7,2.65],[-2.45,3.45],[-0.6,3.85],[-0.2,5.7],[-0.5,4.25],[0.65,3.2],[0.0,0.0],[-1.7,0.3],[-1.65,-1.7],[0.0,-3.55],[-0.4,-5.0],[-4.7,-5.4],[-4.8,0.08],[-2.65,4.7],[1.3,2.5],[-3.3,4.0]],"Wf":[[-0.006743,0.00368],[0.014964,-0.010937],[-0.020126,0.003722],[-0.02562,0.042455],[0.023331,-0.034982],[-0.012535,0.017083],[0.013624,0.025559],[-0.037068,-0.045887],[0.041429,-0.098474],[-0.095337,0.141451],[-0.027086,0.028178],[-0.008349,0.077218],[-0.032847,-0.092208],[0.028877,-0.047354],[0.023611,0.03127],[-0.10999,0.075315],[0.07432,0.115512],[0.01367,0.02686],[0.046157,-0.083792],[-0.07049,0.013499],[0.010162,-0.01896],[0.024279,0.01981],[-0.019837,-0.004496],[0.117572,-0.084621],[0.053666,-0.011385],[-0.026284,-0.134329],[0.00665,0.045814],[-10.609205,13.740653],[0.818475,-0.160326],[0.078384,-0.650209]],"Wi":[[0.011689,0.006135],[-0.02959,-0.022696],[0.036367,0.019245],[0.025017,0.070292],[-0.022617,-0.085243],[0.022475,0.02122],[-0.056897,0.074161],[0.078284,-0.134585],[-0.061556,-0.252751],[0.09899,0.293936],[0.100759,0.078501],[0.020061,0.218178],[0.043375,-0.235235],[-0.062133,-0.022678],[-0.032437,0.003279],[0.21633,0.043507],[-0.149335,0.306111],[-0.037603,0.144968],[-0.108653,-0.140366],[0.156708,0.015237],[0.048896,-0.117011],[-0.096565,0.109419],[0.032715,-0.008468],[-0.197755,-0.114601],[-0.114407,-0.005088],[0.094638,-0.329407],[-0.016757,0.063938],[12.613423,17.088933],[1.21778,-0.207983],[0.167589,-1.531131]]},LAT0=19.815438,LON0=-70.724274,MLON=111320*Math.cos(LAT0*Math.PI/180),MLAT=110574;
+function tps(W,C,x,y){const n=C.length;let ox=W[n][0]+W[n+1][0]*x+W[n+2][0]*y,oy=W[n][1]+W[n+1][1]*x+W[n+2][1]*y;for(let i=0;i<n;i++){const dx=x-C[i][0],dy=y-C[i][1],d2=dx*dx+dy*dy;if(d2>1e-12){const u=d2*.5*Math.log(d2);ox+=W[i][0]*u;oy+=W[i][1]*u}}return [ox,oy]}
+const map2m=(x,y)=>tps(TPS.Wf,TPS.S,x/100,y/100).map(v=>v*100);          // map units -> metres east/north of home
+const ll2map=(lat,lon)=>tps(TPS.Wi,TPS.D,(lon-LON0)*MLON/100,(lat-LAT0)*MLAT/100).map(v=>v*100);
+// ---------- live location ----------
+let live=false,watchId=null,firstFix=true,toastT=0;
+function toast(t,ms=7000){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
+function stopLive(){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;if(live){live=false;if(me&&me.live){me.live=false;me.name='My spot'}}meLabel()}
+function startLive(){
+  if(!navigator.geolocation){toast('This view has no access to your phone\u2019s location. Tap the map where you are instead.');return}
+  setPicking(false);live=true;firstFix=true;meLabel();toast('Finding you...',4000);
+  watchId=navigator.geolocation.watchPosition(pos=>{const c=pos.coords,[x,y]=ll2map(c.latitude,c.longitude);
+    if(!(x>-150&&x<1710&&y>150&&y<3350)){const m=Math.hypot((c.longitude-LON0)*MLON,(c.latitude-LAT0)*MLAT);toast(`You look to be about ${m<1500?Math.round(m/50)*50+' m':(m/1000).toFixed(1)+' km'} from home, off this map.`);return}
+    const a=map2m(x,y),b=ll2map(c.latitude+10/MLAT,c.longitude),accU=Math.min(400,(c.accuracy||0)*Math.hypot(b[0]-x,b[1]-y)/10);
+    const moved=!me||Math.hypot(me.x-x,me.y-y)>4||!me.live;me={x,y,name:'My location',live:true,accU};
+    if(!moved)return;hideDrop();store.set('me',{x,y,name:'My spot'});
+    if(firstFix){firstFix=false;$('#toast').hidden=true;if(dest&&phone()){closePlace();sheet('peek')}drawRoute(!!dest,false);if(!dest)flyTo(x,y,Math.max(view.k,1));if(phone())sheet(sheetMode)}
+    else drawRoute(false,true)},
+   err=>{if(err.code==1){stopLive();drawRoute(false,true);toast('Location is blocked in this view. Tap the map where you are instead.',9000)}else if(firstFix)toast('Still looking for a GPS fix. It works best outdoors.',6000)},
+   {enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
+
+// ---------- state ----------
+let me=null,dest=null,picking=false,query='';
+const store={get(k){try{return JSON.parse(localStorage.getItem('resortmap.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('resortmap.'+k,JSON.stringify(v))}catch(e){}}};
+let drop=null;
+function hideDrop(){drop=null;$('#drop').hidden=true;$('#dropg').textContent=''}
+function showDrop(x,y){drop={x,y};const g=$('#dropg');g.textContent='';const m=el('g',{'data-x':x,'data-y':y},g);el('circle',{r:7,fill:'var(--ink)',stroke:'var(--halo)','stroke-width':2.5},m);$('#drop').hidden=false;apply()}
+function meLabel(){$('#setme').classList.toggle('on',live);$('#setme').lastElementChild.textContent=live?'Live: on':'Locate me'}
+function setPicking(v){if(v){closePlace();hideDrop()}picking=v;svg.classList.toggle('pick',v);$('#banner').hidden=!v;meLabel();if(v&&phone())sheet('peek')}
+const phone=()=>matchMedia('(max-width:860px)').matches;
+function setMe(m){stopLive();hideDrop();me=m;store.set('me',m);setPicking(false);if(dest&&phone()){closePlace();sheet('peek')}drawRoute(true);if(phone())sheet(sheetMode)}
+function setDest(p){hideDrop();dest=p;store.set('dest',p?(p.i!=null?p.i:{x:p.x,y:p.y,name:p.name}):null);if(p&&me&&phone()){closePlace();sheet('peek')}drawRoute(true);if(phone())sheet(sheetMode);if(p&&!me)setPicking(true)}
+const stopNear=pt=>P.filter(p=>p.cat=='shuttle').map(p=>[Math.hypot(p.x-pt.x,p.y-pt.y),p]).sort((a,b)=>a[0]-b[0])[0][1];
+function drawRoute(fit,quiet){
+  const g=$('#routeg'),mg=$('#meg');g.textContent='';mg.textContent='';
+  const ft=$('#fromtxt'),tt=$('#totxt');ft.textContent=me?me.name:'Tap to set start';ft.classList.toggle('ph',!me);tt.textContent=dest?dest.name:'Pick a place';tt.classList.toggle('ph',!dest);$('#trip').hidden=!(me||dest);$('#swap').hidden=!(me&&dest);
+  meLabel();
+  const info=$('#rinfo');info.hidden=true;
+  $('#accg').textContent='';if(me&&me.live&&me.accU>12)el('circle',{cx:me.x,cy:me.y,r:me.accU,fill:'#2563eb','fill-opacity':.13,stroke:'#2563eb','stroke-opacity':.4,'stroke-width':1.5,'vector-effect':'non-scaling-stroke'},$('#accg'));
+  if(me){const m=el('g',{'data-x':me.x,'data-y':me.y},mg);el('circle',{id:'mepulse',r:9,fill:'#2563eb'},m);el('circle',{r:8,fill:'#2563eb',stroke:'#fff','stroke-width':3},m)}
+  if(dest){const m=el('g',{'data-x':dest.x,'data-y':dest.y},mg);el('path',{d:'M0,0C-11,-13 -12,-20 -12,-24A12,12 0 1 1 12,-24C12,-20 11,-13 0,0Z',fill:'var(--route)',stroke:'#fff','stroke-width':2.5},m);el('circle',{cy:-24,r:4.5,fill:'#fff'},m)}
+  if(me&&dest){const r=findRoute(me,dest),d=pl(r.pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1)]));
+    el('path',{d,fill:'none',stroke:'#fff','stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke',opacity:.9},g);
+    const line=el('path',{d,fill:'none',stroke:'var(--route)','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},g);
+    if(!quiet&&!matchMedia('(prefers-reduced-motion:reduce)').matches){line.setAttribute('pathLength',1);line.style.strokeDasharray=1;line.style.strokeDashoffset=1;line.getBoundingClientRect();line.style.transition='stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)';line.style.strokeDashoffset=0;setTimeout(()=>{line.style.strokeDasharray='none'},1000)}
+    const a=stopNear(me),b=stopNear(dest);let mtr=0;for(let i=1;i<r.pts.length;i++){const p=map2m(r.pts[i-1][0],r.pts[i-1][1]),q=map2m(r.pts[i][0],r.pts[i][1]);mtr+=Math.hypot(p[0]-q[0],p[1]-q[1])}
+    const mins=Math.max(1,Math.round(mtr/75));let h0=`<b>About ${mins} min walk</b> · roughly ${mtr<950?Math.round(mtr/10)*10+' m':(mtr/1000).toFixed(1)+' km'}. `,h='';
+    if(a!==b&&r.len>450&&Math.hypot(a.x-me.x,a.y-me.y)<260&&Math.hypot(b.x-dest.x,b.y-dest.y)<260)h=`Shuttle option: board at <b>stop ${a.n}</b> (${a.name}), ride to <b>stop ${b.n}</b> (${b.name}). Runs about every 25 minutes.`;
+    info.innerHTML=h0+h;info.hidden=false;
+    if(fit){const xs=r.pts.map(p=>p[0]),ys=r.pts.map(p=>p[1]);fitBox(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys),60)}
+  } else if(fit&&me&&!dest)flyTo(me.x,me.y,Math.max(view.k,.9));
+  apply();
+}
+$('#fromhome').onclick=()=>setMe({x:HOME.x,y:HOME.y,name:HOME.name});$('#gohome').onclick=()=>setDest(HOME);
+$('#setme').onclick=()=>live?stopLive():startLive();$('#bancancel').onclick=()=>setPicking(false);
+$('#tfrom').onclick=()=>setPicking(true);$('#tto').onclick=()=>{sheet(sheetMode=='peek'?'open':sheetMode);$('#q').focus()};
+$('#swap').onclick=()=>{const m=me,d=dest;me={x:d.x,y:d.y,name:d.name};store.set('me',me);setDest(P.find(p=>p.x==m.x&&p.y==m.y)||{x:m.x,y:m.y,name:m.name})};
+$('#dhere').onclick=()=>setMe({x:drop.x,y:drop.y,name:'My spot'});$('#dgo').onclick=()=>setDest({x:drop.x,y:drop.y,name:'Dropped pin'});$('#dx').onclick=hideDrop;
+$('#clear').onclick=()=>{stopLive();me=null;dest=null;store.set('me',null);store.set('dest',null);setPicking(false);drawRoute(false);if(phone())sheet(sheetMode)};
+
+// ---------- panel ----------
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function match(p){if(!query)return true;return (p.name+' '+p.where+' '+CATS[p.cat].t).toLowerCase().includes(query)}
+function badges(p){let b='';if(p.f.includes('c'))b+='<span class="badge b-closed">Temporarily closed</span> ';if(p.f.includes('v'))b+='<span class="badge b-vip">VIP members</span> ';if(p.f.includes('k'))b+='<span class="badge b-cc">Chairman\u2019s Circle</span> ';if(p.f.includes('f'))b+='<span class="badge b-fee">Extra cost</span> ';return b}
+function pin(p){return `<span class="pin${p.cat=='shuttle'?' hex':p.cat=='bldg'?' bl':''}" style="background:${CATS[p.cat].c}">${esc(p.n)||'·'}</span>`}
+function renderList(){const L=$('#list');let h='';
+  for(const c in CATS){if(filter!='All'&&CATS[c].g!=filter)continue;const it=P.filter(p=>p.cat==c&&match(p));if(!it.length)continue;
+    h+=`<div class="grp mono">${CATS[c].t} · ${it.length}</div>`;
+    it.forEach(p=>h+=`<button class="item" data-i="${p.i}">${pin(p)}<span><span class="nm">${esc(p.name)} ${p.f.includes('c')?'<span class="badge b-closed">Closed</span>':''}</span><br><span class="wh">${esc(p.where||CATS[c].t)}</span></span></button>`)}
+  L.innerHTML=h||'<div class="empty"><b>Nothing found.</b><br>Try another word or clear the filter.</div>';apply()}
+$('#list').onclick=e=>{const b=e.target.closest('.item');if(b)openPlace(P[+b.dataset.i],true)};
+function openPlace(p,fly){sel&&sel.g&&sel.g.classList.remove('sel');sel=p;p.g&&p.g.classList.add('sel');
+  const D=$('#detail');
+  D.innerHTML=`<button class="back mono" id="back">← All places</button><div class="mono" style="color:var(--muted)">${CATS[p.cat].t}${p.n?' · '+esc(p.n):''}</div><h2>${esc(p.name)}</h2><div class="wh">${esc(p.where)}</div><div class="tags">${badges(p)}</div>`+
+   (p.hours.length?`<div class="hours"><div class="mono">Hours</div>${p.hours.map(h=>`<div>${esc(h)}</div>`).join('')}</div>`:'')+
+   (p.cat=='shuttle'?'<div class="note">Shuttle runs approximately every 25 minutes. Loop order: 1 to 10, then back to 1.</div>':'')+
+   `<div class="acts"><button id="here" class="mono">I\u2019m here</button><button id="go" class="go mono">Route here</button></div>`+
+   (p.f.includes('a')?'<div class="note">Pin position is approximate. The paper map does not mark it clearly.</div>':'');
+  D.hidden=false;$('#list').hidden=true;$('#body').scrollTop=0;$('#scroll').scrollTop=0;
+  $('#back').onclick=closePlace;$('#here').onclick=()=>setMe({x:p.x,y:p.y,name:p.name});$('#go').onclick=()=>setDest(p);
+  if(phone()&&sheetMode=='peek')sheet('open');
+  if(fly)flyTo(p.x,p.y,Math.max(view.k,p.cat=='bldg'?1.5:1.1));else apply()}
+function closePlace(){sel&&sel.g&&sel.g.classList.remove('sel');sel=null;$('#detail').hidden=true;$('#list').hidden=false;apply()}
+GROUPS.forEach(g=>{const b=document.createElement('button');b.className='chip mono';b.textContent=g;b.setAttribute('aria-pressed',g=='All');b.onclick=()=>{filter=g;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));closePlace();renderList()};$('#chips').appendChild(b)});
+$('#q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();closePlace();renderList()});
+$('#q').addEventListener('focus',()=>{if(sheetMode=='peek')sheet('open')});
+const panel=$('#panel');let sheetMode='open';
+function sheet(m){sheetMode=m;if(!phone()){panel.classList.remove('peek');panel.style.height='';return}
+  const H=$('#app').getBoundingClientRect().height;panel.classList.toggle('peek',m=='peek');
+  panel.style.height=m=='peek'?'auto':Math.round(H*(m=='full'?.9:.5))+'px';
+  document.documentElement.style.setProperty('--sheet',panel.getBoundingClientRect().height+'px')}
+(function(){const g=$('#grab');let d=null;
+  g.addEventListener('pointerdown',e=>{g.setPointerCapture(e.pointerId);d={y:e.clientY,h:panel.getBoundingClientRect().height,moved:false}});
+  g.addEventListener('pointermove',e=>{if(!d)return;const dy=d.y-e.clientY;if(!d.moved&&Math.abs(dy)<6)return;
+    if(!d.moved){d.moved=true;panel.classList.add('drag');panel.classList.remove('peek')}
+    const H=$('#app').getBoundingClientRect().height,h=Math.max(70,Math.min(H*.92,d.h+dy));panel.style.height=h+'px';document.documentElement.style.setProperty('--sheet',h+'px')});
+  const end=e=>{if(!d)return;const moved=d.moved;d=null;panel.classList.remove('drag');
+    if(!moved){if(e.type=='pointerup')sheet(sheetMode=='peek'?'open':sheetMode=='open'?'full':'peek');return}
+    const H=$('#app').getBoundingClientRect().height,h=panel.getBoundingClientRect().height;sheet(h<H*.3?'peek':h<H*.7?'open':'full')};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end)})();
+// theme
+const root=document.documentElement,tb=$('#theme');
+function isDark(){return root.dataset.theme?root.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches}
+function tl(){tb.textContent=isDark()?'Light':'Dark'}
+const st=store.get('theme');if(st)root.dataset.theme=st;tl();
+tb.onclick=()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',root.dataset.theme);tl()};
+// boot
+function start(d){
+  const m=d.me||store.get('me'),di=d.dest!=null?d.dest:store.get('dest');
+  if(m&&typeof m.x=='number')me=m;if(typeof di=='number'&&P[di])dest=P[di];else if(di&&typeof di.x=='number')dest=di;
+  sheet(phone()?'peek':'open');renderList();
+  const [w,h]=size();view.k=.3;view.x=w/2-780*.3;view.y=h/2-1600*.3;apply();
+  drawRoute(false);
+  requestAnimationFrame(()=>{if(me&&dest)drawRoute(true);else fitCore()});
+}
+window.claude?.hot?.snapshot?.(()=>({me,dest:dest?(dest.i!=null?dest.i:{x:dest.x,y:dest.y,name:dest.name}):null}));
+window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d||{})):start(window.claude?.hot?.data??{});
+addEventListener('resize',()=>{sheet(sheetMode);apply()});
+addEventListener('keydown',e=>{if(e.key=='Escape'){if(picking)setPicking(false);else closePlace()}});
+</script>
+</body>
+</html>
