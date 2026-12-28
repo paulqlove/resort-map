@@ -348,7 +348,7 @@ let live=false,watchId=null,firstFix=true,toastT=0;
 function toast(t,ms=7000){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,ms)}
 function stopLive(){if(watchId!=null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;if(live){live=false;if(me&&me.live){me.live=false;me.name='My spot'}}meLabel()}
 function startLive(){
-  if(!navigator.geolocation){toast('This view has no access to your phone\u2019s location. Tap the map where you are instead.');return}
+  if(!navigator.geolocation){toast('This view has no access to your phone\u2019s location. Tap the map where you are instead.');if(!me&&dest)setPicking(true);return}
   setPicking(false);live=true;firstFix=true;meLabel();toast('Finding you...',4000);
   watchId=navigator.geolocation.watchPosition(pos=>{const c=pos.coords,[x,y]=ll2map(c.latitude,c.longitude);
     if(!(x>-150&&x<1710&&y>150&&y<3350)){const m=Math.hypot((c.longitude-LON0)*MLON,(c.latitude-LAT0)*MLAT);toast(`You look to be about ${m<1500?Math.round(m/50)*50+' m':(m/1000).toFixed(1)+' km'} from home, off this map.`);return}
@@ -357,7 +357,7 @@ function startLive(){
     if(!moved)return;hideDrop();store.set('me',{x,y,name:'My spot'});
     if(firstFix){firstFix=false;$('#toast').hidden=true;if(dest&&phone()){closePlace();sheet('peek')}drawRoute(!!dest,false);if(!dest)flyTo(x,y,Math.max(view.k,1));if(phone())sheet(sheetMode)}
     else drawRoute(false,true)},
-   err=>{if(err.code==1){stopLive();drawRoute(false,true);toast('Location is blocked in this view. Tap the map where you are instead.',9000)}else if(firstFix)toast('Still looking for a GPS fix. It works best outdoors.',6000)},
+   err=>{if(err.code==1){stopLive();drawRoute(false,true);toast('Location is blocked in this view. Tap the map where you are instead.',9000);if(!me&&dest)setPicking(true)}else if(firstFix)toast('Still looking for a GPS fix. It works best outdoors.',6000)},
    {enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
 
 // ---------- state ----------
@@ -369,12 +369,12 @@ function showDrop(x,y){drop={x,y};const g=$('#dropg');g.textContent='';const m=e
 function meLabel(){$('#setme').classList.toggle('on',live);$('#setme').lastElementChild.textContent=live?'Live: on':'Locate me'}
 function setPicking(v){if(v){closePlace();hideDrop()}picking=v;svg.classList.toggle('pick',v);$('#banner').hidden=!v;meLabel();if(v&&phone())sheet('peek')}
 const phone=()=>matchMedia('(max-width:860px)').matches;
-function setMe(m){stopLive();hideDrop();me=m;store.set('me',m);setPicking(false);if(dest&&phone()){closePlace();sheet('peek')}drawRoute(true);if(phone())sheet(sheetMode)}
-function setDest(p){hideDrop();dest=p;store.set('dest',p?(p.i!=null?p.i:{x:p.x,y:p.y,name:p.name}):null);if(p&&me&&phone()){closePlace();sheet('peek')}drawRoute(true);if(phone())sheet(sheetMode);if(p&&!me)setPicking(true)}
+function setMe(m){stopLive();hideDrop();m.manual=true;me=m;store.set('me',m);setPicking(false);if(dest&&phone()){closePlace();sheet('peek')}drawRoute(true);if(phone())sheet(sheetMode)}
+function setDest(p){hideDrop();dest=p;store.set('dest',p?(p.i!=null?p.i:{x:p.x,y:p.y,name:p.name}):null);const auto=p&&!live&&!(me&&me.manual);if(auto)me=null;if(p&&(me||auto)&&phone()){closePlace();sheet('peek')}drawRoute(true);if(phone())sheet(sheetMode);if(auto)startLive()}
 const stopNear=pt=>P.filter(p=>p.cat=='shuttle').map(p=>[Math.hypot(p.x-pt.x,p.y-pt.y),p]).sort((a,b)=>a[0]-b[0])[0][1];
 function drawRoute(fit,quiet){
   const g=$('#routeg'),mg=$('#meg');g.textContent='';mg.textContent='';
-  const ft=$('#fromtxt'),tt=$('#totxt');ft.textContent=me?me.name:'Tap to set start';ft.classList.toggle('ph',!me);tt.textContent=dest?dest.name:'Pick a place';tt.classList.toggle('ph',!dest);$('#trip').hidden=!(me||dest);$('#swap').hidden=!(me&&dest);
+  const ft=$('#fromtxt'),tt=$('#totxt');ft.textContent=me?me.name:(live?'Finding you...':'Tap to set start');ft.classList.toggle('ph',!me);tt.textContent=dest?dest.name:'Pick a place';tt.classList.toggle('ph',!dest);$('#trip').hidden=!(me||dest);$('#swap').hidden=!(me&&dest);
   meLabel();
   const info=$('#rinfo');info.hidden=true;
   $('#accg').textContent='';if(me&&me.live&&me.accU>12)el('circle',{cx:me.x,cy:me.y,r:me.accU,fill:'#2563eb','fill-opacity':.13,stroke:'#2563eb','stroke-opacity':.4,'stroke-width':1.5,'vector-effect':'non-scaling-stroke'},$('#accg'));
@@ -395,7 +395,7 @@ function drawRoute(fit,quiet){
 $('#fromhome').onclick=()=>setMe({x:HOME.x,y:HOME.y,name:HOME.name});$('#gohome').onclick=()=>setDest(HOME);
 $('#setme').onclick=()=>live?stopLive():startLive();$('#bancancel').onclick=()=>setPicking(false);
 $('#tfrom').onclick=()=>setPicking(true);$('#tto').onclick=()=>{sheet(sheetMode=='peek'?'open':sheetMode);$('#q').focus()};
-$('#swap').onclick=()=>{const m=me,d=dest;me={x:d.x,y:d.y,name:d.name};store.set('me',me);setDest(P.find(p=>p.x==m.x&&p.y==m.y)||{x:m.x,y:m.y,name:m.name})};
+$('#swap').onclick=()=>{const m=me,d=dest;stopLive();me={x:d.x,y:d.y,name:d.name,manual:true};store.set('me',me);setDest(P.find(p=>p.x==m.x&&p.y==m.y)||{x:m.x,y:m.y,name:m.name})};
 $('#dhere').onclick=()=>setMe({x:drop.x,y:drop.y,name:'My spot'});$('#dgo').onclick=()=>setDest({x:drop.x,y:drop.y,name:'Dropped pin'});$('#dx').onclick=hideDrop;
 $('#clear').onclick=()=>{stopLive();me=null;dest=null;store.set('me',null);store.set('dest',null);setPicking(false);drawRoute(false);if(phone())sheet(sheetMode)};
 
@@ -449,7 +449,7 @@ tb.onclick=()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',roo
 // boot
 function start(d){
   const m=d.me||store.get('me'),di=d.dest!=null?d.dest:store.get('dest');
-  if(m&&typeof m.x=='number')me=m;if(typeof di=='number'&&P[di])dest=P[di];else if(di&&typeof di.x=='number')dest=di;
+  if(m&&typeof m.x=='number'){me=m;me.manual=false;me.live=false}if(typeof di=='number'&&P[di])dest=P[di];else if(di&&typeof di.x=='number')dest=di;
   sheet(phone()?'peek':'open');renderList();
   const [w,h]=size();view.k=.3;view.x=w/2-780*.3;view.y=h/2-1600*.3;apply();
   drawRoute(false);
