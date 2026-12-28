@@ -89,14 +89,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .badge{display:inline-block;border-radius:999px;padding:2px 8px;font:500 10.5px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;vertical-align:middle}
 .b-vip{background:var(--info-soft);color:var(--ink)}.b-cc{background:var(--warn-soft);color:var(--warn)}.b-closed{background:var(--bad-soft);color:var(--bad)}.b-fee{background:var(--ok-soft);color:var(--ok)}
 #detail{padding:14px 18px 22px}
+#panel.detail #bar,#panel.detail .chips{display:none}
+#panel.detail #body{border-top:0}
+.dtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#detail .back{color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:0 10px}
 #detail .back{background:none;border:0;padding:8px 0;color:var(--muted);min-height:36px}
-#detail h2{font-size:24px;line-height:1.1;letter-spacing:-.03em;margin:6px 0 4px;font-weight:600}
+#detail h2{font-size:22px;line-height:1.1;letter-spacing:-.03em;margin:10px 0 2px;font-weight:600}
 #detail .wh{color:var(--muted)}
 #detail .tags{margin:10px 0;display:flex;gap:6px;flex-wrap:wrap}
 .hours{background:#1b1a18;color:#f3efe8;border-radius:8px;padding:12px 14px;margin:12px 0}
 .hours .mono{color:#a79f93;margin-bottom:6px}
 .hours div+div{margin-top:2px}
-.acts{display:flex;gap:8px;margin-top:14px}
+.acts{display:flex;gap:8px;margin:14px 0 4px}
+.acts .go{flex:1.6}
 .acts button{flex:1;min-height:46px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2)}
 .acts .go{background:var(--route);border-color:var(--route);color:#fff}
 :root[data-theme="dark"] .acts .go{color:#14120f}
@@ -112,6 +117,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #mepulse{animation:pulse 1.8s ease-out infinite}
 /* phone */
 @media (max-width:860px){
+#detail{padding-top:0}
 #app{display:block}
 #mapwrap{position:absolute;inset:0}
 #panel{position:absolute;left:0;right:0;bottom:0;height:var(--sheet,50%);max-height:92%;border-right:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:var(--pop);transition:height .2s cubic-bezier(.2,.7,.2,1)}
@@ -406,16 +412,17 @@ function renderList(){const L=$('#list');let h='';
 $('#list').onclick=e=>{const b=e.target.closest('.item');if(b)openPlace(P[+b.dataset.i],true)};
 function openPlace(p,fly){sel&&sel.g&&sel.g.classList.remove('sel');sel=p;p.g&&p.g.classList.add('sel');
   const D=$('#detail');
-  D.innerHTML=`<button class="back mono" id="back">← All places</button><div class="mono" style="color:var(--muted)">${CATS[p.cat].t}${p.n?' · '+esc(p.n):''}</div><h2>${esc(p.name)}</h2><div class="wh">${esc(p.where)}</div><div class="tags">${badges(p)}</div>`+
+  D.innerHTML=`<div class="dtop"><button class="back mono" id="back">← Back</button><span class="mono" style="color:var(--muted)">${CATS[p.cat].t}${p.n&&p.cat!='bldg'?' · '+esc(p.n):''}</span></div><h2>${esc(p.name)}</h2><div class="wh">${esc(p.where)}</div>`+
+   `<div class="acts"><button id="go" class="go mono">Route here</button><button id="here" class="mono">I\u2019m here</button></div>`+
+   (badges(p)?`<div class="tags">${badges(p)}</div>`:'')+
    (p.hours.length?`<div class="hours"><div class="mono">Hours</div>${p.hours.map(h=>`<div>${esc(h)}</div>`).join('')}</div>`:'')+
    (p.cat=='shuttle'?'<div class="note">Shuttle runs approximately every 25 minutes. Loop order: 1 to 10, then back to 1.</div>':'')+
-   `<div class="acts"><button id="here" class="mono">I\u2019m here</button><button id="go" class="go mono">Route here</button></div>`+
    (p.f.includes('a')?'<div class="note">Pin position is approximate. The paper map does not mark it clearly.</div>':'');
-  D.hidden=false;$('#list').hidden=true;$('#body').scrollTop=0;$('#scroll').scrollTop=0;
+  D.hidden=false;$('#list').hidden=true;panel.classList.add('detail');$('#body').scrollTop=0;$('#scroll').scrollTop=0;
   $('#back').onclick=closePlace;$('#here').onclick=()=>setMe({x:p.x,y:p.y,name:p.name});$('#go').onclick=()=>setDest(p);
   if(phone()&&sheetMode=='peek')sheet('open');
   if(fly)flyTo(p.x,p.y,Math.max(view.k,p.cat=='bldg'?1.5:1.1));else apply()}
-function closePlace(){sel&&sel.g&&sel.g.classList.remove('sel');sel=null;$('#detail').hidden=true;$('#list').hidden=false;apply()}
+function closePlace(){panel.classList.remove('detail');sel&&sel.g&&sel.g.classList.remove('sel');sel=null;$('#detail').hidden=true;$('#list').hidden=false;apply()}
 GROUPS.forEach(g=>{const b=document.createElement('button');b.className='chip mono';b.textContent=g;b.setAttribute('aria-pressed',g=='All');b.onclick=()=>{filter=g;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));closePlace();renderList()};$('#chips').appendChild(b)});
 $('#q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();closePlace();renderList()});
 $('#q').addEventListener('focus',()=>{if(sheetMode=='peek')sheet('open')});
