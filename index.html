@@ -133,7 +133,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #panel.peek #bar{padding-bottom:14px}
 #drop{left:12px;right:68px;transform:none;bottom:calc(var(--sheet,50%) + 12px);justify-content:space-between}
 #drop>span{display:none}
-#drop .sbtn{flex:1}
+#drop .sbtn{flex:1;padding:0 6px}
+#drop{right:68px;gap:6px;padding-left:6px}
 .ctrl{top:auto;bottom:calc(var(--sheet,50%) + 12px);transition:bottom .2s}
 #credit{display:none}
 }
@@ -167,7 +168,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div id="mapwrap">
     <svg id="map" role="application" aria-label="Resort map. Drag to pan, pinch or scroll to zoom."><g id="world"></g></svg>
     <div id="north" aria-label="North is up"><svg width="22" height="26" viewBox="0 0 22 26"><path d="M11 2l6 15-6-3-6 3z" fill="var(--accent)"/><text x="11" y="25" text-anchor="middle" style="font:500 8px 'JetBrains Mono',monospace;fill:var(--ink)">N</text></svg></div>
-    <div id="drop" hidden><span class="mono">Dropped pin</span><button class="sbtn mono" id="dhere">I’m here</button><button class="sbtn pri mono" id="dgo">Go here</button><button class="ib" id="dx" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="drop" hidden><span class="mono">Dropped pin</span><button class="sbtn mono" id="dhere">I’m here</button><button class="sbtn pri mono" id="dgo">Go here</button><button class="sbtn mono" id="dclose">Closed</button><button class="ib" id="dx" aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="toast" hidden role="status"></div>
     <div id="banner" hidden><span id="bantxt">Tap the map where you are</span><button class="mono" id="bancancel">Cancel</button></div>
     <div class="ctrl">
@@ -270,7 +271,7 @@ const LAND=[[-4000,7000],[-4000,430],[60,425],[120,400],[150,370],[190,345],[215
     else el('circle',{r:10.5,class:'ring',style:'fill:'+c},g);
     if(/[vk]/.test(p.f)&&p.cat!='shuttle')el('circle',{r:13.5,fill:'none',stroke:c,'stroke-width':1.5},g);
     el('text',{},g).textContent=p.n;p.g=g});
-  el('g',{id:'dropg'},world);el('g',{id:'homeg'},world);el('g',{id:'meg'},world);
+  el('g',{id:'closeg'},world);el('g',{id:'dropg'},world);el('g',{id:'homeg'},world);el('g',{id:'meg'},world);
 })();
 const HOME=P.find(p=>p.cat=='bldg'&&p.n=='E35');HOME.name='Home (E35)';
 (function(){const g=el('g',{class:'mk','data-i':HOME.i,'data-x':HOME.x,'data-y':HOME.y},$('#homeg'));el('circle',{r:13,fill:'var(--accent)',stroke:'#fff','stroke-width':2.5},g);el('path',{d:'M-7,0L0,-6.5L7,0M-5,-1V6H5V-1',fill:'none',stroke:'#fff','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'},g)})();
@@ -289,7 +290,7 @@ function apply(){
   const ls=Math.max(.8,Math.min(1/view.k,3));
   const used=[];document.querySelectorAll('.lb').forEach(g=>{const x=+g.dataset.x*view.k,y=+g.dataset.y*view.k,hw=g.textContent.length*4.1*ls*view.k+4,hh=8*ls*view.k;
     const hit=used.some(u=>Math.abs(u[0]-x)<u[2]+hw&&Math.abs(u[1]-y)<u[3]+hh);g.style.display=hit?'none':'';if(!hit){used.push([x,y,hw,hh]);g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${ls})`)}});
-  const m=$('#meg');document.querySelectorAll('#dropg g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${1/view.k})`));document.querySelectorAll('#homeg g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${Math.max(.7,Math.min(1/view.k,2.6))})`));m.querySelectorAll('g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${1/view.k})`));
+  const m=$('#meg');document.querySelectorAll('#dropg g,#closeg g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${1/view.k})`));document.querySelectorAll('#homeg g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${Math.max(.7,Math.min(1/view.k,2.6))})`));m.querySelectorAll('g').forEach(g=>g.setAttribute('transform',`translate(${g.dataset.x},${g.dataset.y}) scale(${1/view.k})`));
 }
 function zoomAt(cx,cy,f){const k=Math.max(.12,Math.min(4,view.k*f));f=k/view.k;view.x=cx-(cx-view.x)*f;view.y=cy-(cy-view.y)*f;view.k=k;apply()}
 let anim=0;
@@ -309,7 +310,8 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=
   if(ptrs.size==2&&pinch){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt((a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top,d/pinch.d);pinch.d=d}
   if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null});
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
-  if(tap&&e.type=='pointerup'&&Date.now()-tap.t<500){const m=tap.el.closest&&tap.el.closest('.mk');
+  if(tap&&e.type=='pointerup'&&Date.now()-tap.t<500){const m=tap.el.closest&&tap.el.closest('.mk'),cl=tap.el.closest&&tap.el.closest('.cl');
+    if(cl&&!picking){closed.splice(+cl.dataset.c,1);saveClosed();toast('Road reopened.',3000);tap=null;return}
     if(picking){const [x,y]=toMap(e.clientX,e.clientY);setMe({x,y,name:'My spot'});}
     else if(m){hideDrop();openPlace(P[+m.dataset.i],false)}
     else{const [x,y]=toMap(e.clientX,e.clientY);showDrop(x,y)}}
@@ -324,11 +326,15 @@ const nodes=new Map(),N=[],segs=[];
 function nid(x,y){const k=x+','+y;let i=nodes.get(k);if(i==null){i=N.length;nodes.set(k,i);N.push({x,y,e:[]})}return i}
 function link(a,b){if(a==b)return;const d=Math.hypot(N[a].x-N[b].x,N[a].y-N[b].y);N[a].e.push([b,d]);N[b].e.push([a,d])}
 GEO.roads.concat([GEO.shuttle]).forEach(r=>{for(let i=1;i<r.length;i++){const a=nid(r[i-1][0],r[i-1][1]),b=nid(r[i][0],r[i][1]);if(a!=b){link(a,b);segs.push([a,b])}}});
-function snap(x,y){let best=null,bd=1e9;for(const [a,b] of segs){const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;let t=L?((x-A.x)*dx+(y-A.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));const qx=A.x+t*dx,qy=A.y+t*dy,d=Math.hypot(qx-x,qy-y);if(d<bd){bd=d;best={a,b,x:qx,y:qy,da:Math.hypot(qx-A.x,qy-A.y),db:Math.hypot(qx-B.x,qy-B.y)}}}return best}
-function findRoute(s,t){const S=snap(s.x,s.y),T=snap(t.x,t.y),n=N.length,dist=new Float64Array(n+1).fill(Infinity),prev=new Int32Array(n+1).fill(-1),done=new Uint8Array(n+1);
+let closed=[],blocked=new Set();const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+function segDist(a,b,x,y){const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;let t=L?((x-A.x)*dx+(y-A.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(A.x+t*dx-x,A.y+t*dy-y)}
+function rebuildBlocked(){blocked=new Set();for(const c of closed)for(const [a,b] of segs)if(segDist(a,b,c.x,c.y)<16)blocked.add(ek(a,b))}
+function snap(x,y,ign){let best=null,bd=1e9;for(const [a,b] of segs){if(!ign&&blocked.has(ek(a,b)))continue;const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;let t=L?((x-A.x)*dx+(y-A.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));const qx=A.x+t*dx,qy=A.y+t*dy,d=Math.hypot(qx-x,qy-y);if(d<bd){bd=d;best={a,b,x:qx,y:qy,da:Math.hypot(qx-A.x,qy-A.y),db:Math.hypot(qx-B.x,qy-B.y)}}}return best}
+function findRoute(s,t){let r=route1(s,t,false);if(!isFinite(r.len)){r=route1(s,t,true);r.forced=true}return r}
+function route1(s,t,ign){const S=snap(s.x,s.y,ign),T=snap(t.x,t.y,ign),n=N.length,dist=new Float64Array(n+1).fill(Infinity),prev=new Int32Array(n+1).fill(-1),done=new Uint8Array(n+1);
   // same segment shortcut
   dist[S.a]=S.da;dist[S.b]=S.db;
-  for(;;){let u=-1,m=Infinity;for(let i=0;i<n;i++)if(!done[i]&&dist[i]<m){m=dist[i];u=i}if(u<0)break;done[u]=1;for(const [v,w] of N[u].e)if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u}}
+  for(;;){let u=-1,m=Infinity;for(let i=0;i<n;i++)if(!done[i]&&dist[i]<m){m=dist[i];u=i}if(u<0)break;done[u]=1;for(const [v,w] of N[u].e)if((ign||!blocked.has(ek(u,v)))&&dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u}}
   let end=dist[T.a]+T.da<dist[T.b]+T.db?T.a:T.b,len=Math.min(dist[T.a]+T.da,dist[T.b]+T.db);
   const pts=[[t.x,t.y],[T.x,T.y]];
   const direct=((S.a==T.a&&S.b==T.b)||(S.a==T.b&&S.b==T.a))?Math.hypot(S.x-T.x,S.y-T.y):Infinity;
@@ -354,7 +360,7 @@ function startLive(){
     if(!(x>-150&&x<1710&&y>150&&y<3350)){const m=Math.hypot((c.longitude-LON0)*MLON,(c.latitude-LAT0)*MLAT);toast(`You look to be about ${m<1500?Math.round(m/50)*50+' m':(m/1000).toFixed(1)+' km'} from home, off this map.`);return}
     const a=map2m(x,y),b=ll2map(c.latitude+10/MLAT,c.longitude),accU=Math.min(400,(c.accuracy||0)*Math.hypot(b[0]-x,b[1]-y)/10);
     const moved=!me||Math.hypot(me.x-x,me.y-y)>4||!me.live;me={x,y,name:'My location',live:true,accU};
-    if(!moved)return;hideDrop();store.set('me',{x,y,name:'My spot'});
+    if(picking)setPicking(false);if(!moved)return;hideDrop();store.set('me',{x,y,name:'My spot'});
     if(firstFix){firstFix=false;$('#toast').hidden=true;if(dest&&phone()){closePlace();sheet('peek')}drawRoute(!!dest,false);if(!dest)flyTo(x,y,Math.max(view.k,1));if(phone())sheet(sheetMode)}
     else drawRoute(false,true)},
    err=>{if(err.code==1){stopLive();drawRoute(false,true);toast('Location is blocked in this view. Tap the map where you are instead.',9000);if(!me&&dest)setPicking(true)}else if(firstFix)toast('Still looking for a GPS fix. It works best outdoors.',6000)},
@@ -384,6 +390,7 @@ function drawRoute(fit,quiet){
     el('path',{d,fill:'none',stroke:'#fff','stroke-width':9,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke',opacity:.9},g);
     const line=el('path',{d,fill:'none',stroke:'var(--route)','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round','vector-effect':'non-scaling-stroke'},g);
     if(!quiet&&!matchMedia('(prefers-reduced-motion:reduce)').matches){line.setAttribute('pathLength',1);line.style.strokeDasharray=1;line.style.strokeDashoffset=1;line.getBoundingClientRect();line.style.transition='stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)';line.style.strokeDashoffset=0;setTimeout(()=>{line.style.strokeDasharray='none'},1000)}
+    if(r.forced)toast('No open way around the closure, so this route still passes it.',7000);
     const a=stopNear(me),b=stopNear(dest);let mtr=0;for(let i=1;i<r.pts.length;i++){const p=map2m(r.pts[i-1][0],r.pts[i-1][1]),q=map2m(r.pts[i][0],r.pts[i][1]);mtr+=Math.hypot(p[0]-q[0],p[1]-q[1])}
     const mins=Math.max(1,Math.round(mtr/75));let h0=`<b>About ${mins} min walk</b> · roughly ${mtr<950?Math.round(mtr/10)*10+' m':(mtr/1000).toFixed(1)+' km'}. `,h='';
     if(a!==b&&r.len>450&&Math.hypot(a.x-me.x,a.y-me.y)<260&&Math.hypot(b.x-dest.x,b.y-dest.y)<260)h=`Shuttle option: board at <b>stop ${a.n}</b> (${a.name}), ride to <b>stop ${b.n}</b> (${b.name}). Runs about every 25 minutes.`;
@@ -397,6 +404,9 @@ $('#setme').onclick=()=>live?stopLive():startLive();$('#bancancel').onclick=()=>
 $('#tfrom').onclick=()=>setPicking(true);$('#tto').onclick=()=>{sheet(sheetMode=='peek'?'open':sheetMode);$('#q').focus()};
 $('#swap').onclick=()=>{const m=me,d=dest;stopLive();me={x:d.x,y:d.y,name:d.name,manual:true};store.set('me',me);setDest(P.find(p=>p.x==m.x&&p.y==m.y)||{x:m.x,y:m.y,name:m.name})};
 $('#dhere').onclick=()=>setMe({x:drop.x,y:drop.y,name:'My spot'});$('#dgo').onclick=()=>setDest({x:drop.x,y:drop.y,name:'Dropped pin'});$('#dx').onclick=hideDrop;
+function drawClosed(){const g=$('#closeg');g.textContent='';closed.forEach((c,i)=>{const m=el('g',{class:'cl','data-c':i,'data-x':c.x,'data-y':c.y,style:'cursor:pointer'},g);el('circle',{r:12,fill:'#b3261e',stroke:'#fff','stroke-width':2.5},m);el('rect',{x:-7,y:-2.2,width:14,height:4.4,rx:1,fill:'#fff'},m)})}
+function saveClosed(){store.set('closed',closed);rebuildBlocked();drawClosed();drawRoute(false,true)}
+$('#dclose').onclick=()=>{const q=snap(drop.x,drop.y,true);if(Math.hypot(q.x-drop.x,q.y-drop.y)>45){toast('Tap right on the road or path that is closed.',4000);return}closed.push({x:Math.round(q.x),y:Math.round(q.y)});hideDrop();saveClosed();toast('Marked closed. Routes will go around it. Tap the red sign to reopen.',6000)};
 $('#clear').onclick=()=>{stopLive();me=null;dest=null;store.set('me',null);store.set('dest',null);setPicking(false);drawRoute(false);if(phone())sheet(sheetMode)};
 
 // ---------- panel ----------
@@ -450,6 +460,7 @@ tb.onclick=()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',roo
 function start(d){
   const m=d.me||store.get('me'),di=d.dest!=null?d.dest:store.get('dest');
   if(m&&typeof m.x=='number'){me=m;me.manual=false;me.live=false}if(typeof di=='number'&&P[di])dest=P[di];else if(di&&typeof di.x=='number')dest=di;
+  const cs=store.get('closed');if(Array.isArray(cs))closed=cs.filter(c=>c&&typeof c.x=='number');rebuildBlocked();drawClosed();
   sheet(phone()?'peek':'open');renderList();
   const [w,h]=size();view.k=.3;view.x=w/2-780*.3;view.y=h/2-1600*.3;apply();
   drawRoute(false);
