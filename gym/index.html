@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resort Gym Workouts</title>
+<meta name="claude:search" content="A workout picker for a small resort gym. Choose a workout type and a level, then tick off each exercise as you go, with a rest timer. Includes a four-day personal strength plan and a list of the gym's equipment. Warm paper look with an orange accent, built for phones. Also a gym routine planner or exercise checklist.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ee;--bg2:#f3f0ea;--panel:#fffefc;--panel2:#f8f5f0;--ink:#1b1a18;--muted:#66615a;--line:#e4dfd6;--line-strong:#8f887c;
+  --accent:#c9490b;--accent-soft:#fde6d8;--info-soft:#ece8e1;--ok:#1f7a4d;--ok-soft:#dcf1e5;
+  --tile:#1b1a18;--tile-ink:#f3efe8;--tile-muted:#a79f93;--canvas:#ebe6da;--dot:rgba(27,26,24,.16);
+  --shadow:0 10px 28px -22px rgba(27,26,24,.4);--pop:0 16px 40px -16px rgba(27,26,24,.45);
+  --sans:"Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14120f;--bg2:#12100d;--panel:#1d1a17;--panel2:#26221e;--ink:#f3efe8;--muted:#b2aa9e;--line:#3a352f;--line-strong:#7d766b;
+  --accent:#ff8240;--accent-soft:#3d2112;--info-soft:#2d2924;--ok:#6fd3a0;--ok-soft:#173a2a;
+  --tile:#0e0d0b;--tile-ink:#f3efe8;--tile-muted:#a79f93;--canvas:#0e0c0a;--dot:rgba(243,239,232,.12);
+  --shadow:0 10px 28px -22px rgba(0,0,0,.7);--pop:0 16px 40px -16px rgba(0,0,0,.8);
+}}
+:root[data-theme="dark"]{
+  --bg:#14120f;--bg2:#12100d;--panel:#1d1a17;--panel2:#26221e;--ink:#f3efe8;--muted:#b2aa9e;--line:#3a352f;--line-strong:#7d766b;
+  --accent:#ff8240;--accent-soft:#3d2112;--info-soft:#2d2924;--ok:#6fd3a0;--ok-soft:#173a2a;
+  --tile:#0e0d0b;--tile-ink:#f3efe8;--tile-muted:#a79f93;--canvas:#0e0c0a;--dot:rgba(243,239,232,.12);
+  --shadow:0 10px 28px -22px rgba(0,0,0,.7);--pop:0 16px 40px -16px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(var(--bg),var(--bg2)) fixed;color:var(--ink);font:16px/1.5 var(--sans);padding:0 0 120px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mono{font:500 11.5px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.1em}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
+.eyebrow{color:var(--muted)}
+.eyebrow.bar::before{content:"";display:inline-block;width:3px;height:12px;background:var(--accent);margin-right:8px;vertical-align:-1px}
+.btn{min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);transition:background .12s,border-color .12s,color .12s}
+.btn:hover{border-color:var(--ink)}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h1{font-weight:600;font-size:clamp(36px,7vw,64px);line-height:1;letter-spacing:-.04em;margin:10px 0 12px}
+h1 em{font-style:normal;color:var(--accent)}
+h2{font-weight:600;font-size:26px;line-height:1.1;letter-spacing:-.03em;margin:0}
+.lede{color:var(--muted);max-width:56ch;margin:0 0 24px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.types{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+@media(min-width:720px){.types{grid-template-columns:repeat(5,1fr)}}
+.types .btn{text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:2px;justify-content:center;min-height:56px}
+.types .btn span:first-child{color:var(--muted)}
+.types .btn.on span:first-child{color:inherit;opacity:.7}
+.types .btn b{font:600 16px/1.2 var(--sans);text-transform:none;letter-spacing:-.01em}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.seg4{grid-template-columns:repeat(4,1fr)}
+.seg .btn{min-width:0;padding:0 4px}
+@media(max-width:420px){.seg .btn{letter-spacing:.04em;font-size:11px}}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.sub{color:var(--muted);margin:6px 0 0;font-size:15px}
+.note{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:15px;margin:14px 0 0}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0 4px}
+.tools .count{margin-right:auto;color:var(--muted)}
+.timer{min-width:92px;text-align:center;background:var(--tile);color:var(--tile-ink);border-radius:6px;min-height:44px;display:flex;align-items:center;justify-content:center;font:500 18px var(--mono)}
+.timer.go{background:var(--accent);color:#fff}
+:root[data-theme="dark"] .timer.go{color:#14120f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .timer.go{color:#14120f}}
+ol.list{list-style:none;margin:10px 0 0;padding:0}
+ol.list li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.chk{width:44px;height:44px;border-radius:8px;border:1px solid var(--line-strong);background:var(--panel2);display:grid;place-items:center;font:500 12px var(--mono);color:var(--muted);transition:background .2s,color .2s,border-color .2s}
+.chk svg{display:none}
+li.done .chk{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+li.done .chk svg{display:block}
+li.done .chk i{display:none}
+.chk i{font-style:normal}
+.row1{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.name{font-weight:600;font-size:18px;letter-spacing:-.02em;line-height:1.2}
+li.done .name{color:var(--muted);text-decoration:line-through}
+.dose{font:500 14px var(--mono);color:var(--accent);white-space:nowrap}
+.cue{color:var(--muted);font-size:15px;margin:4px 0 6px}
+.tag{display:inline-block;padding:3px 7px;border-radius:4px;background:var(--info-soft);color:var(--ink);font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.load{display:inline-block;margin-left:6px;font:500 12px var(--mono);color:var(--ink)}
+.gym{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:720px){.gym{grid-template-columns:repeat(2,1fr)}}
+.gym .panel{margin:0}
+.gym ul{margin:10px 0 0;padding-left:18px;color:var(--muted)}
+.gym li{margin:3px 0}
+.tile{background:var(--tile);color:var(--tile-ink);border-radius:10px;padding:20px;margin-bottom:16px;display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}
+.tile b{display:block;font:600 30px/1 var(--sans);letter-spacing:-.03em}
+.tile span{color:var(--tile-muted)}
+nav.sec{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:var(--pop);z-index:5;max-width:calc(100vw - 16px)}
+nav.sec a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--ink);white-space:nowrap}
+nav.sec a span{color:var(--muted)}
+nav.sec a.on{background:var(--ink);color:var(--bg)}
+nav.sec a.on span{color:inherit;opacity:.7}
+.foot{color:var(--muted);font-size:14px;margin-top:20px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="btn mono" href="../" style="display:inline-flex;align-items:center;text-decoration:none">← Map</a>
+    <button class="btn mono" id="theme" aria-label="Switch light or dark theme">Dark</button>
+  </header>
+
+  <section id="v-workouts">
+    <div class="mono eyebrow">Step 01 / 03 &nbsp; Pick it, do it, tick it off</div>
+    <h1>Pick a workout. Go <em>lift</em>.</h1>
+    <p class="lede">Every workout here uses only what is in this gym. Dumbbells stop at 50 lb and there is no squat rack, so the plans lean on the cable station, single-leg work and slow reps.</p>
+
+    <div class="panel">
+      <div class="mono eyebrow bar">Workout type</div>
+      <div class="types" id="types" role="group" aria-label="Workout type"></div>
+      <div class="mono eyebrow bar" style="margin-top:20px">Level</div>
+      <div class="seg" id="levels" role="group" aria-label="Level"></div>
+      <p class="sub" id="levelNote"></p>
+    </div>
+
+    <div class="panel">
+      <div class="head">
+        <div><div class="mono eyebrow bar" id="wMeta"></div><h2 id="wTitle" style="margin-top:6px"></h2></div>
+      </div>
+      <p class="sub" id="wBlurb"></p>
+      <p class="note" id="wNote" hidden></p>
+      <div class="tools" data-tools="w"></div>
+      <ol class="list" id="wList"></ol>
+    </div>
+  </section>
+
+  <section id="v-plan" hidden>
+    <div class="mono eyebrow">Step 02 / 03 &nbsp; Four days, built for this room</div>
+    <h1>Paul's <em>plan</em>.</h1>
+    <p class="lede">Upper and lower, twice each. Heavy work goes on the barbell and the machine. The 50 lb dumbbells get slow lowering, one arm or one leg at a time, and high reps so they still count.</p>
+    <div class="tile">
+      <div><b>4</b><span class="mono">Days a week</span></div>
+      <div><b>50</b><span class="mono">Max dumbbell, lb</span></div>
+      <div><b>0</b><span class="mono">Racks needed</span></div>
+    </div>
+    <div class="panel">
+      <div class="mono eyebrow bar">Day</div>
+      <div class="seg seg4" id="days" role="group" aria-label="Day"></div>
+    </div>
+    <div class="panel">
+      <div class="mono eyebrow bar" id="pMeta"></div>
+      <h2 id="pTitle" style="margin-top:6px"></h2>
+      <p class="sub" id="pBlurb"></p>
+      <div class="tools" data-tools="p"></div>
+      <ol class="list" id="pList"></ol>
+    </div>
+    <p class="foot">Weights are starting points from recent training. If a set feels easy, add reps before adding weight. If the last rep gets ugly, stop there.</p>
+  </section>
+
+  <section id="v-gym" hidden>
+    <div class="mono eyebrow">Step 03 / 03 &nbsp; What is in the room</div>
+    <h1>The <em>gym</em>.</h1>
+    <p class="lede">Open 8am to 8pm. Here is everything the workouts draw from.</p>
+    <div class="gym" id="gym"></div>
+    <p class="foot">New to lifting, coming back from an injury, or not sure about a movement? Start on Beginner, keep it light, and skip anything that hurts.</p>
+  </section>
+</div>
+
+<nav class="sec mono" aria-label="Sections">
+  <a href="#workouts" data-v="workouts"><span>01</span>Workouts</a>
+  <a href="#plan" data-v="plan"><span>02</span>Paul's plan</a>
+  <a href="#gym" data-v="gym"><span>03</span>Gym</a>
+</nav>
+
+<script>
+// ---------- data ----------
+// item: [name, equipment, [beginner, intermediate, advanced], cue]
+const LEVELS = [
+  ['Beginner', 'Light weight. Finish each set feeling like you had 3 more reps. Rest 60 to 90 seconds.'],
+  ['Intermediate', 'Pick a weight that leaves 2 reps in the tank. Rest about 60 seconds.'],
+  ['Advanced', 'Last set close to your limit. The dumbbells top out at 50, so lower each rep for 3 seconds.']
+];
+const TYPES = [
+  {id:'full', name:'Full body', mins:[30,40,50], blurb:'One of everything. The best pick if you only train a few times this trip.', items:[
+    ['Goblet squat','Dumbbell',['3 x 10','3 x 12','4 x 15'],'Hold one dumbbell at your chest. Sit down between your heels, chest tall.'],
+    ['Machine chest press','Multi-station',['3 x 10','3 x 12','4 x 10'],'Seat set so the handles line up with mid chest. Press, then lower slowly.'],
+    ['Lat pulldown','Multi-station',['3 x 10','3 x 12','4 x 10'],'Pull the bar to your collarbone. Elbows down, no leaning way back.'],
+    ['Dumbbell Romanian deadlift','Dumbbells',['3 x 10','3 x 12','4 x 12'],'Soft knees, push your hips back, flat back. Feel it in the hamstrings.'],
+    ['Seated dumbbell shoulder press','Dumbbells + bench',['2 x 10','3 x 10','3 x 12'],'Bench upright. Press straight up, stop just short of locking out.'],
+    ['Plank','Floor',['3 x 20 sec','3 x 40 sec','3 x 60 sec'],'Elbows under shoulders. Squeeze glutes so your hips do not sag.']
+  ]},
+  {id:'upper', name:'Upper body', mins:[35,45,55], blurb:'Chest, back, shoulders and arms.', items:[
+    ['Dumbbell bench press','Dumbbells + bench',['3 x 10','4 x 10','4 x 12'],'Flat bench. Lower until your elbows are just below the bench line.'],
+    ['Seated cable row','Multi-station',['3 x 10','4 x 10','4 x 12'],'Sit tall, pull to your belly button, squeeze your shoulder blades.'],
+    ['Seated dumbbell shoulder press','Dumbbells + bench',['2 x 10','3 x 10','3 x 12'],'Bench upright. Control the way down.'],
+    ['Lat pulldown','Multi-station',['3 x 10','3 x 12','4 x 10'],'Bar to collarbone, slow on the way up.'],
+    ['Dumbbell lateral raise','Dumbbells',['2 x 12','3 x 12','3 x 15'],'Go light. Lift to shoulder height, lead with the elbows.'],
+    ['EZ-bar curl','EZ curl bar',['2 x 12','3 x 12','3 x 12'],'Elbows pinned to your sides. No swinging.'],
+    ['Rope triceps pushdown','Cable + rope',['2 x 12','3 x 12','3 x 15'],'Elbows stay still. Spread the rope apart at the bottom.']
+  ]},
+  {id:'lower', name:'Lower body', mins:[35,45,55], blurb:'Legs and glutes with no rack needed.', items:[
+    ['Goblet squat','Dumbbell',['3 x 10','4 x 12','4 x 15'],'Advanced: put your heels on a small plate and pause at the bottom.'],
+    ['Split squat','Dumbbells + bench',['2 x 8 each','3 x 10 each','4 x 10 each'],'Beginner: both feet on the floor, no weight. Others: back foot up on the bench.'],
+    ['Romanian deadlift','Dumbbells or barbell',['3 x 10','3 x 12','4 x 10'],'Advanced: use the barbell. Hips back, bar close to your legs.'],
+    ['Leg extension','Multi-station',['2 x 12','3 x 12','3 x 15'],'Squeeze at the top for one second.'],
+    ['Leg curl','Multi-station',['2 x 12','3 x 12','3 x 15'],'Slow on the way back.'],
+    ['Calf raise on the step','Step + dumbbell',['2 x 15','3 x 15','3 x 20'],'Heels hang off the step. Full stretch, full rise.']
+  ]},
+  {id:'push', name:'Push', mins:[30,40,50], blurb:'Chest, shoulders and triceps.', items:[
+    ['Machine chest press','Multi-station',['3 x 10','4 x 10','4 x 8'],'This is the heavy one. Add weight when you hit every rep.'],
+    ['Incline dumbbell press','Dumbbells + bench',['3 x 10','3 x 12','4 x 15'],'Bench at a low incline. Three seconds down on every rep.'],
+    ['Seated dumbbell shoulder press','Dumbbells + bench',['2 x 10','3 x 10','4 x 12'],'Bench upright, feet planted.'],
+    ['Dumbbell lateral raise','Dumbbells',['2 x 12','3 x 15','4 x 15'],'Light and strict.'],
+    ['Push-up','Push-up handles',['3 x 6','3 x 12','3 x max'],'Beginner: hands on the bench. Advanced: feet up on the bench.'],
+    ['Rope triceps pushdown','Cable + rope',['2 x 12','3 x 12','3 x 15'],'Elbows glued to your ribs.']
+  ]},
+  {id:'pull', name:'Pull', mins:[30,40,50], blurb:'Back, rear shoulders and biceps.', items:[
+    ['Lat pulldown or pull-up','Multi-station or pull-up bar',['3 x 10','4 x 10','4 x max'],'Advanced: pull-ups on the wall bar, stop one rep before you fail.'],
+    ['One-arm dumbbell row','Dumbbell + bench',['3 x 10 each','3 x 12 each','4 x 15 each'],'Hand and knee on the bench, flat back. Pull to your hip.'],
+    ['Seated cable row','Multi-station',['3 x 10','3 x 12','4 x 12'],'Pause one second with the handle at your stomach.'],
+    ['Rope face pull','Cable + rope',['2 x 12','3 x 15','3 x 15'],'High pulley. Pull the rope to your eyes, elbows high.'],
+    ['Dumbbell rear delt fly','Dumbbells',['2 x 12','3 x 12','3 x 15'],'Bend over, light weights, lift out to the sides.'],
+    ['EZ-bar curl','EZ curl bar',['2 x 12','3 x 12','3 x 12'],'Full stretch at the bottom.'],
+    ['Hammer curl','Dumbbells',['2 x 10','3 x 10','3 x 12'],'Palms face each other the whole time.']
+  ]},
+  {id:'core', name:'Core', mins:[15,20,25], blurb:'Short and focused. Add it to any day or do it on its own.', items:[
+    ['Plank','Floor',['3 x 20 sec','3 x 40 sec','3 x 60 sec'],'Straight line from head to heels.'],
+    ['Stability ball crunch','Stability ball',['2 x 12','3 x 15','3 x 20'],'Lower back on the ball, feet wide.'],
+    ['Dead bug','Floor',['2 x 8 each','3 x 10 each','3 x 12 each'],'Lower back stays pressed into the floor.'],
+    ['Medicine ball Russian twist','Medicine ball 10 or 15 lb',['2 x 16','3 x 20','3 x 30'],'Lean back a little, touch the ball to the floor each side.'],
+    ['Cable wood chop','Cable + single handle',['2 x 10 each','3 x 10 each','3 x 12 each'],'High pulley. Pull across your body, turn your hips with it.'],
+    ['Leg raise','Floor or pull-up bar',['2 x 8','3 x 12','3 x 10'],'Beginner and intermediate: lying on the floor. Advanced: hanging from the bar, knees up.']
+  ]},
+  {id:'hiit', name:'HIIT circuit', mins:[18,24,28], blurb:'Fast and sweaty. Move from one station to the next.', note:['3 rounds. Rest 2 minutes between rounds.','4 rounds. Rest 90 seconds between rounds.','5 rounds. Rest 60 seconds between rounds.'], items:[
+    ['Air bike sprint','Air bike',['30 on / 30 off','40 on / 20 off','45 on / 15 off'],'Arms and legs together. Hard, not all out.'],
+    ['Dumbbell squat to press','Dumbbells',['30 on / 30 off','40 on / 20 off','45 on / 15 off'],'Squat, stand, press overhead in one move.'],
+    ['Step-up','Aerobic step',['30 on / 30 off','40 on / 20 off','45 on / 15 off'],'Stack two or three steps. Swap the lead leg each round.'],
+    ['Push-up','Floor or push-up handles',['30 on / 30 off','40 on / 20 off','45 on / 15 off'],'Hands on the bench if the floor is too much.'],
+    ['Medicine ball squat and reach','Medicine ball',['30 on / 30 off','40 on / 20 off','45 on / 15 off'],'Squat with the ball at your chest, stand and reach it overhead.'],
+    ['Mountain climber','Floor',['30 on / 30 off','40 on / 20 off','45 on / 15 off'],'Hands under shoulders, drive the knees fast.']
+  ]},
+  {id:'machine', name:'Machines only', mins:[25,35,40], blurb:'Everything on the multi-station. Easy to learn and kind to the joints.', items:[
+    ['Machine chest press','Multi-station',['2 x 12','3 x 12','4 x 10'],'Adjust the seat first.'],
+    ['Lat pulldown','Multi-station',['2 x 12','3 x 12','4 x 10'],'Bar to collarbone.'],
+    ['Seated cable row','Multi-station',['2 x 12','3 x 12','4 x 12'],'Sit tall, no rocking.'],
+    ['Leg extension','Multi-station',['2 x 12','3 x 12','4 x 15'],'Squeeze at the top.'],
+    ['Leg curl','Multi-station',['2 x 12','3 x 12','4 x 15'],'Slow return.'],
+    ['Rope triceps pushdown','Cable + rope',['2 x 12','3 x 12','3 x 15'],'Elbows still.'],
+    ['Cable curl','Low cable + bar',['2 x 12','3 x 12','3 x 15'],'Stand close, elbows at your sides.']
+  ]},
+  {id:'cardio', name:'Cardio', mins:[20,30,35], blurb:'Four options. Pick one and tick it off.', note:['Pick one option.','Pick one option.','Pick one, or pair the walk with the air bike.'], items:[
+    ['Incline treadmill walk','Treadmill',['20 min','30 min','35 min'],'Brisk pace, incline 5 to 10. You should be able to talk but not sing.'],
+    ['Air bike intervals','Air bike',['8 x 15 sec hard','10 x 20 sec hard','12 x 30 sec hard'],'Easy pedal for 45 to 60 seconds between efforts. Warm up 3 minutes first.'],
+    ['Treadmill run intervals','Treadmill',['6 x 1 min jog','8 x 1 min run','10 x 1 min fast'],'Walk 1 minute between each. Warm up 5 minutes first.'],
+    ['Steady elliptical or bike','Elliptical or bike',['20 min','30 min','40 min'],'One steady effort, nose breathing if you can.']
+  ]},
+  {id:'quick', name:'Quick 20', mins:[20,20,20], blurb:'Four pairs. Do the two moves back to back, rest, repeat.', note:['2 rounds of each pair. Rest 60 seconds after each pair.','3 rounds of each pair. Rest 45 seconds after each pair.','3 rounds of each pair. Rest 30 seconds after each pair.'], items:[
+    ['Pair A: goblet squat + push-up','Dumbbell',['10 + 6','12 + 10','15 + 15'],'Squat first, drop straight into push-ups.'],
+    ['Pair B: dumbbell row + shoulder press','Dumbbells',['10 + 8','12 + 10','12 + 12'],'Both arms row bent over, then stand and press.'],
+    ['Pair C: reverse lunge + Romanian deadlift','Dumbbells',['8 each + 10','10 each + 12','12 each + 12'],'Same dumbbells for both.'],
+    ['Pair D: plank + air bike','Floor + air bike',['20 sec + 30 sec','30 sec + 45 sec','45 sec + 60 sec'],'Finish strong on the bike.']
+  ]}
+];
+// plan item: [name, equipment, dose, cue, load]
+const PLAN = [
+  {name:'Upper A', tag:'Press + pull', blurb:'The machine carries the heavy pressing. The 50s finish the chest with slow reps.', items:[
+    ['Machine chest press','Multi-station','4 x 8 to 10','Work up to a weight that makes rep 8 hard. Go to the bottom of the stack if you need to.','Near the full stack'],
+    ['Lat pulldown','Multi-station','4 x 10','Bar to collarbone, two seconds up.','Heavy'],
+    ['Incline dumbbell press','Dumbbells + bench','3 x 15 to 20','Three seconds down, one second pause at the bottom. Stop two reps short of failure.','50 lb each'],
+    ['Barbell bent-over row','Barbell','4 x 12','Flat back, pull to your lower ribs.','125 to 135'],
+    ['Dumbbell lateral raise','Dumbbells','3 x 15','Strict. Last set drop to 15s and keep going.','25 lb each'],
+    ['Rope triceps pushdown','Cable + rope','3 x 15','Spread the rope at the bottom.','Moderate'],
+    ['Air bike','Air bike','5 min','Steady, then the last minute hard.','']
+  ]},
+  {name:'Lower A', tag:'Quads', blurb:'No rack, so one leg at a time does the job of the heavy squat.', items:[
+    ['Bulgarian split squat','Dumbbells + bench','4 x 10 each leg','Back foot on the bench. Three seconds down. Add reps up to 15 before anything else.','50 lb each'],
+    ['Barbell Romanian deadlift','Barbell','4 x 10','Hips back, bar close, stop at mid shin.','155 to 185'],
+    ['Heels-up goblet squat','Dumbbell + plate','3 x 20','Heels on a 10 lb plate, pause one second at the bottom.','50'],
+    ['Leg extension','Multi-station','3 x 15','Hold the top for two seconds.','85 to 100'],
+    ['Calf raise on the step','Step + dumbbell','3 x 15 each leg','One leg at a time, full stretch.','50'],
+    ['Hanging knee raise','Pull-up bar','3 x 12','No swinging.',''],
+    ['Incline treadmill walk','Treadmill','15 min','Incline 8 to 10, brisk.','']
+  ]},
+  {name:'Upper B', tag:'Pull + shoulders', blurb:'Pull-ups and the barbell press lead. Clean the bar from the floor to your shoulders for the press.', items:[
+    ['Pull-up','Pull-up bar','4 x as many clean reps','Stop one rep before you fail. Hold a dumbbell between your feet if you pass 12.',''],
+    ['Barbell overhead press','Barbell','4 x 8','Clean it from the floor. Glutes tight, press straight up.','105 to 115'],
+    ['Seated cable row','Multi-station','4 x 12','Pause one second at your stomach.','145'],
+    ['One-arm dumbbell bench press','Dumbbell + bench','3 x 12 to 15 each','One arm makes the 50 feel heavier. Brace so you do not roll.','50'],
+    ['Dumbbell rear delt fly','Dumbbells','3 x 15','Bent over, light, slow.','15 to 20 lb each'],
+    ['EZ-bar curl + triceps-bar skull crusher','EZ bar + triceps bar','3 x 12 + 12','Back to back, then rest 60 seconds.','65 / 45 to 55'],
+    ['Incline treadmill walk','Treadmill','15 min','Easy pace.','']
+  ]},
+  {name:'Lower B', tag:'Deadlift + glutes', blurb:'The deadlift needs nothing but the bar and the floor, so it stays heavy.', items:[
+    ['Barbell deadlift','Barbell','4 x 7','Reset every rep. Add 10 lb when all four sets are clean.','235'],
+    ['Barbell hip thrust','Barbell + bench','3 x 12','Shoulders on the bench, roll the bar over your legs. Squeeze for one second at the top.','170 to 185'],
+    ['Dumbbell walking lunge','Dumbbells','3 x 12 each leg','Long steps. Use the open floor by the mirrors.','50 lb each'],
+    ['Leg curl','Multi-station','3 x 12 to 15','Three seconds back.','Moderate'],
+    ['Cable wood chop','Cable + single handle','3 x 10 each side','High pulley, turn the hips.','50'],
+    ['Air bike intervals','Air bike','8 x 20 sec hard','40 seconds easy between efforts.','']
+  ]}
+];
+const GYM = [
+  ['Free weights',['Dumbbells, 5 to 50 lb in 5 lb steps','Olympic barbell with plates and spring collars','EZ curl bar','Triceps (hammer) bar','Adjustable benches']],
+  ['Multi-station machine',['Chest press seat','Lat pulldown and low row','Leg extension and leg curl','High and low pulleys','Rope, straight bar and single handles']],
+  ['Cardio',['Four treadmills','Elliptical','Two air bikes','Spin bike','Upright bike']],
+  ['Floor and extras',['Pull-up bar on the wall','Medicine balls, 10 and 15 lb','Stability balls','Aerobic steps','Push-up handles, cones and small hurdles']],
+  ['Not here',['No squat rack or bench press rack','No dumbbells over 50 lb','No leg press']]
+];
+
+// ---------- state ----------
+const KEY = 'resort-gym-v1';
+let state = {type:'full', level:1, day:0, done:{}};
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)||'null'); if(s) Object.assign(state, s); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+function listHTML(rows, prefix){
+  return rows.map((r,i) => {
+    const k = prefix + ':' + i, d = !!state.done[k];
+    return `<li class="${d?'done':''}">
+      <button class="chk" data-k="${k}" aria-pressed="${d}" aria-label="${d?'Mark not done':'Mark done'}: ${esc(r.name)}"><i>${String(i+1).padStart(2,'0')}</i>${CHECK}</button>
+      <div><div class="row1"><span class="name">${esc(r.name)}</span><span class="dose">${esc(r.dose)}</span></div>
+      <p class="cue">${esc(r.cue)}</p><span class="tag">${esc(r.equip)}</span>${r.load?`<span class="load">${esc(r.load)}${/^\d/.test(r.load)&&!/lb/.test(r.load)?' lb':''}</span>`:''}</div></li>`;
+  }).join('');
+}
+function toolsHTML(prefix, n){
+  const c = Array.from({length:n},(_,i)=>state.done[prefix+':'+i]).filter(Boolean).length;
+  return `<span class="mono count">${c} / ${n} done</span>
+    <button class="btn mono" data-rest="45">Rest 45</button><button class="btn mono" data-rest="60">60</button><button class="btn mono" data-rest="90">90</button>
+    <span class="timer" aria-live="off" data-timer>0:00</span>
+    <button class="btn mono" data-reset="${prefix}">Reset</button>`;
+}
+function render(){
+  $('types').innerHTML = TYPES.map((t,i)=>`<button class="btn mono ${t.id===state.type?'on':''}" data-type="${t.id}" aria-pressed="${t.id===state.type}"><span>${String(i+1).padStart(2,'0')}</span><b>${t.name}</b></button>`).join('');
+  $('levels').innerHTML = LEVELS.map((l,i)=>`<button class="btn mono ${i===state.level?'on':''}" data-level="${i}" aria-pressed="${i===state.level}">${l[0]}</button>`).join('');
+  $('levelNote').textContent = LEVELS[state.level][1];
+  const t = TYPES.find(x=>x.id===state.type) || TYPES[0], L = state.level, wp = 'w:'+t.id+':'+L;
+  $('wMeta').textContent = `${LEVELS[L][0]} / about ${t.mins[L]} min / ${t.items.length} moves`;
+  $('wTitle').textContent = t.name;
+  $('wBlurb').textContent = t.blurb;
+  $('wNote').hidden = !t.note; if(t.note) $('wNote').textContent = t.note[L];
+  $('wList').innerHTML = listHTML(t.items.map(x=>({name:x[0],equip:x[1],dose:x[2][L],cue:x[3]})), wp);
+  document.querySelector('[data-tools="w"]').innerHTML = toolsHTML(wp, t.items.length);
+
+  $('days').innerHTML = PLAN.map((d,i)=>`<button class="btn mono ${i===state.day?'on':''}" data-day="${i}" aria-pressed="${i===state.day}">Day ${i+1}</button>`).join('');
+  const d = PLAN[state.day] || PLAN[0], pp = 'p:'+state.day;
+  $('pMeta').textContent = `Day ${state.day+1} of 4 / ${d.tag}`;
+  $('pTitle').textContent = d.name;
+  $('pBlurb').textContent = d.blurb;
+  $('pList').innerHTML = listHTML(d.items.map(x=>({name:x[0],equip:x[1],dose:x[2],cue:x[3],load:x[4]})), pp);
+  document.querySelector('[data-tools="p"]').innerHTML = toolsHTML(pp, d.items.length);
+  paintTimer();
+}
+$('gym').innerHTML = GYM.map(g=>`<div class="panel"><div class="mono eyebrow bar">${g[0]}</div><ul>${g[1].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+
+// ---------- rest timer ----------
+let endAt = 0, tick = null;
+function paintTimer(){
+  const left = Math.max(0, Math.ceil((endAt - Date.now())/1000));
+  document.querySelectorAll('[data-timer]').forEach(el=>{
+    el.textContent = Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    el.classList.toggle('go', left>0);
+  });
+  if(left<=0 && tick){ clearInterval(tick); tick=null; }
+}
+function startRest(s){ endAt = Date.now()+s*1000; if(!tick) tick = setInterval(paintTimer, 250); paintTimer(); }
+
+// ---------- events ----------
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.type){ state.type=b.dataset.type; }
+  else if(b.dataset.level){ state.level=+b.dataset.level; }
+  else if(b.dataset.day){ state.day=+b.dataset.day; }
+  else if(b.dataset.k){ if(state.done[b.dataset.k]) delete state.done[b.dataset.k]; else state.done[b.dataset.k]=1; }
+  else if(b.dataset.rest){ startRest(+b.dataset.rest); return; }
+  else if(b.dataset.reset){ for(const k of Object.keys(state.done)) if(k.startsWith(b.dataset.reset+':')) delete state.done[k]; }
+  else if(b.id==='theme'){ toggleTheme(); return; }
+  else return;
+  const k = b.dataset.k; save(); render();
+  if(k){ const n = document.querySelector(`[data-k="${k}"]`); if(n) n.focus({preventScroll:true}); }
+});
+
+// ---------- theme ----------
+function isDark(){ const t=document.documentElement.dataset.theme; return t? t==='dark' : matchMedia('(prefers-color-scheme:dark)').matches; }
+function paintTheme(){ $('theme').textContent = isDark() ? 'Light' : 'Dark'; }
+function toggleTheme(){ const n = isDark()?'light':'dark'; document.documentElement.dataset.theme=n; try{localStorage.setItem(KEY+'-theme',n)}catch(e){} paintTheme(); }
+try{ const t=localStorage.getItem(KEY+'-theme'); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+paintTheme();
+
+// ---------- views ----------
+function route(){
+  const v = ['workouts','plan','gym'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'workouts';
+  for(const n of ['workouts','plan','gym']) $('v-'+n).hidden = n!==v;
+  document.querySelectorAll('nav.sec a').forEach(a=>{ const on=a.dataset.v===v; a.classList.toggle('on',on); if(on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current'); });
+  window.scrollTo(0,0);
+}
+addEventListener('hashchange', route);
+
+function start(d){ load(); if(d && d.type) Object.assign(state, d); if(!TYPES.some(t=>t.id===state.type)) state.type='full'; state.level=Math.min(2,Math.max(0,state.level|0)); state.day=Math.min(3,Math.max(0,state.day|0)); render(); route(); }
+window.claude?.hot?.snapshot?.(()=>state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

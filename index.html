@@ -102,6 +102,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hours div+div{margin-top:2px}
 .acts{display:flex;gap:8px;margin:14px 0 4px}
 .acts .go{flex:1.6}
+.wk{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 14px;margin:8px 0 4px;border-radius:6px;background:var(--ink);color:var(--bg);text-decoration:none}
+.wkrow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 14px;margin:10px 18px 4px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none}
 .acts button{flex:1;min-height:46px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2)}
 .acts .go{background:var(--route);border-color:var(--route);color:#fff}
 :root[data-theme="dark"] .acts .go{color:#14120f}
@@ -417,6 +419,7 @@ function match(p){if(!query)return true;return (p.name+' '+p.where+' '+CATS[p.ca
 function badges(p){let b='';if(p.f.includes('c'))b+='<span class="badge b-closed">Temporarily closed</span> ';if(p.f.includes('v'))b+='<span class="badge b-vip">VIP members</span> ';if(p.f.includes('k'))b+='<span class="badge b-cc">Chairman\u2019s Circle</span> ';if(p.f.includes('f'))b+='<span class="badge b-fee">Extra cost</span> ';return b}
 function pin(p){return `<span class="pin${p.cat=='shuttle'?' hex':p.cat=='bldg'?' bl':''}" style="background:${CATS[p.cat].c}">${esc(p.n)||'·'}</span>`}
 function renderList(){const L=$('#list');let h='';
+  if(query.length>1&&['gym','workout','fitness','exercise','lift','weights','train'].some(w=>w.startsWith(query)||query.includes(w)))h+='<a class="wkrow mono" href="gym/"><span>Gym workouts: pick one and go</span><span aria-hidden="true">→</span></a>';
   for(const c in CATS){if(filter!='All'&&CATS[c].g!=filter)continue;const it=P.filter(p=>p.cat==c&&match(p));if(!it.length)continue;
     h+=`<div class="grp mono">${CATS[c].t} · ${it.length}</div>`;
     it.forEach(p=>h+=`<button class="item" data-i="${p.i}">${pin(p)}<span><span class="nm">${esc(p.name)} ${p.f.includes('c')?'<span class="badge b-closed">Closed</span>':''}</span><br><span class="wh">${esc(p.where||CATS[c].t)}</span></span></button>`)}
@@ -426,6 +429,7 @@ function openPlace(p,fly){sel&&sel.g&&sel.g.classList.remove('sel');sel=p;p.g&&p
   const D=$('#detail');
   D.innerHTML=`<div class="dtop"><button class="back mono" id="back">← Back</button><span class="mono" style="color:var(--muted)">${CATS[p.cat].t}${p.n&&p.cat!='bldg'?' · '+esc(p.n):''}</span></div><h2>${esc(p.name)}</h2><div class="wh">${esc(p.where)}</div>`+
    `<div class="acts"><button id="go" class="go mono">Route here</button><button id="here" class="mono">I\u2019m here</button></div>`+
+   (p.name=='Gym'?'<a class="wk mono" href="gym/"><span>View workouts</span><span aria-hidden="true">→</span></a>':'')+
    (badges(p)?`<div class="tags">${badges(p)}</div>`:'')+
    (p.hours.length?`<div class="hours"><div class="mono">Hours</div>${p.hours.map(h=>`<div>${esc(h)}</div>`).join('')}</div>`:'')+
    (p.cat=='shuttle'?'<div class="note">Shuttle runs approximately every 25 minutes. Loop order: 1 to 10, then back to 1.</div>':'')+
