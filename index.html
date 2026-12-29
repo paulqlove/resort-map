@@ -311,7 +311,7 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=
   if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null});
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
   if(tap&&e.type=='pointerup'&&Date.now()-tap.t<500){const m=tap.el.closest&&tap.el.closest('.mk'),cl=tap.el.closest&&tap.el.closest('.cl');
-    if(cl&&!picking){closed.splice(+cl.dataset.c,1);saveClosed();toast('Road reopened.',3000);tap=null;return}
+    if(cl&&!picking){const c=closed.splice(+cl.dataset.c,1)[0];if(c.id){const off=store.get('closedOff')||[];off.push(c.id);store.set('closedOff',off)}saveClosed();toast('Road reopened.',3000);tap=null;return}
     if(picking){const [x,y]=toMap(e.clientX,e.clientY);setMe({x,y,name:'My spot'});}
     else if(m){hideDrop();openPlace(P[+m.dataset.i],false)}
     else{const [x,y]=toMap(e.clientX,e.clientY);showDrop(x,y)}}
@@ -326,6 +326,8 @@ const nodes=new Map(),N=[],segs=[];
 function nid(x,y){const k=x+','+y;let i=nodes.get(k);if(i==null){i=N.length;nodes.set(k,i);N.push({x,y,e:[]})}return i}
 function link(a,b){if(a==b)return;const d=Math.hypot(N[a].x-N[b].x,N[a].y-N[b].y);N[a].e.push([b,d]);N[b].e.push([a,d])}
 GEO.roads.concat([GEO.shuttle]).forEach(r=>{for(let i=1;i<r.length;i++){const a=nid(r[i-1][0],r[i-1][1]),b=nid(r[i][0],r[i][1]);if(a!=b){link(a,b);segs.push([a,b])}}});
+// closures reported on site; built into the map for everyone
+const BUILTIN=[{x:1289,y:1566,id:'east-road-serenity'}];
 let closed=[],blocked=new Set();const ek=(a,b)=>a<b?a+'-'+b:b+'-'+a;
 function segDist(a,b,x,y){const A=N[a],B=N[b],dx=B.x-A.x,dy=B.y-A.y,L=dx*dx+dy*dy;let t=L?((x-A.x)*dx+(y-A.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(A.x+t*dx-x,A.y+t*dy-y)}
 function rebuildBlocked(){blocked=new Set();for(const c of closed)for(const [a,b] of segs)if(segDist(a,b,c.x,c.y)<16)blocked.add(ek(a,b))}
@@ -405,7 +407,7 @@ $('#tfrom').onclick=()=>setPicking(true);$('#tto').onclick=()=>{sheet(sheetMode=
 $('#swap').onclick=()=>{const m=me,d=dest;stopLive();me={x:d.x,y:d.y,name:d.name,manual:true};store.set('me',me);setDest(P.find(p=>p.x==m.x&&p.y==m.y)||{x:m.x,y:m.y,name:m.name})};
 $('#dhere').onclick=()=>setMe({x:drop.x,y:drop.y,name:'My spot'});$('#dgo').onclick=()=>setDest({x:drop.x,y:drop.y,name:'Dropped pin'});$('#dx').onclick=hideDrop;
 function drawClosed(){const g=$('#closeg');g.textContent='';closed.forEach((c,i)=>{const m=el('g',{class:'cl','data-c':i,'data-x':c.x,'data-y':c.y,style:'cursor:pointer'},g);el('circle',{r:12,fill:'#b3261e',stroke:'#fff','stroke-width':2.5},m);el('rect',{x:-7,y:-2.2,width:14,height:4.4,rx:1,fill:'#fff'},m)})}
-function saveClosed(){store.set('closed',closed);rebuildBlocked();drawClosed();drawRoute(false,true)}
+function saveClosed(){store.set('closed',closed.filter(c=>!c.id));rebuildBlocked();drawClosed();drawRoute(false,true)}
 $('#dclose').onclick=()=>{const q=snap(drop.x,drop.y,true);if(Math.hypot(q.x-drop.x,q.y-drop.y)>45){toast('Tap right on the road or path that is closed.',4000);return}closed.push({x:Math.round(q.x),y:Math.round(q.y)});hideDrop();saveClosed();toast('Marked closed. Routes will go around it. Tap the red sign to reopen.',6000)};
 $('#clear').onclick=()=>{stopLive();me=null;dest=null;store.set('me',null);store.set('dest',null);setPicking(false);drawRoute(false);if(phone())sheet(sheetMode)};
 
@@ -460,7 +462,7 @@ tb.onclick=()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',roo
 function start(d){
   const m=d.me||store.get('me'),di=d.dest!=null?d.dest:store.get('dest');
   if(m&&typeof m.x=='number'){me=m;me.manual=false;me.live=false}if(typeof di=='number'&&P[di])dest=P[di];else if(di&&typeof di.x=='number')dest=di;
-  const cs=store.get('closed');if(Array.isArray(cs))closed=cs.filter(c=>c&&typeof c.x=='number');rebuildBlocked();drawClosed();
+  const cs=store.get('closed'),off=store.get('closedOff')||[];closed=BUILTIN.filter(c=>!off.includes(c.id)).map(c=>{const q=snap(c.x,c.y,true);return {x:Math.round(q.x),y:Math.round(q.y),id:c.id}});if(Array.isArray(cs))closed=closed.concat(cs.filter(c=>c&&typeof c.x=='number'&&!c.id));rebuildBlocked();drawClosed();
   sheet(phone()?'peek':'open');renderList();
   const [w,h]=size();view.k=.3;view.x=w/2-780*.3;view.y=h/2-1600*.3;apply();
   drawRoute(false);
