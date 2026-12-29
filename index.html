@@ -458,6 +458,9 @@ function start(d){
 window.claude?.hot?.snapshot?.(()=>({me,dest:dest?(dest.i!=null?dest.i:{x:dest.x,y:dest.y,name:dest.name}):null}));
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d||{})):start(window.claude?.hot?.data??{});
 addEventListener('resize',()=>{sheet(sheetMode);apply()});
+// keep the screen awake while the map is open (released automatically when the page is hidden)
+let wake=null;async function keepAwake(){try{if(!wake&&document.visibilityState=='visible'&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+keepAwake();document.addEventListener('visibilitychange',keepAwake);addEventListener('pointerdown',keepAwake,{passive:true});
 addEventListener('keydown',e=>{if(e.key=='Escape'){if(picking)setPicking(false);else closePlace()}});
 </script>
 </body>
